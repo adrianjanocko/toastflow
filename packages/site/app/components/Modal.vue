@@ -5,6 +5,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  useId,
   watch,
 } from "vue";
 import Button from "@/components/Button.vue";
@@ -31,6 +32,8 @@ const dragging = ref(false);
 const modalRef = ref<HTMLElement | null>(null);
 const dragHandleRef = ref<HTMLElement | null>(null);
 const isCompactModal = ref(false);
+const titleId = useId();
+let openerElement: HTMLElement | null = null;
 let startPointer = { x: 0, y: 0 };
 let startOffset = { x: 0, y: 0 };
 let activePointerId: number | null = null;
@@ -146,9 +149,70 @@ function onPointerCancel() {
   onPointerUp();
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getFocusableElements() {
+  if (!modalRef.value) {
+    return [];
+  }
+  return Array.from(
+    modalRef.value.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  );
+}
+
+function focusInitialElement() {
+  const panel = modalRef.value;
+  if (!panel) {
+    return;
+  }
+  const [first] = getFocusableElements();
+  (first ?? panel).focus();
+}
+
+function restoreOpenerFocus() {
+  const opener = openerElement;
+  openerElement = null;
+  if (opener && opener.isConnected) {
+    opener.focus();
+  }
+}
+
+function trapTabKey(event: KeyboardEvent) {
+  const panel = modalRef.value;
+  if (!panel) {
+    return;
+  }
+  const focusable = getFocusableElements();
+  if (focusable.length === 0) {
+    event.preventDefault();
+    panel.focus();
+    return;
+  }
+  const first = focusable[0]!;
+  const last = focusable[focusable.length - 1]!;
+  const active = document.activeElement;
+  const isInside = panel.contains(active);
+
+  if (event.shiftKey && (active === first || !isInside)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (active === last || !isInside)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function onKeyDown(event: KeyboardEvent) {
-  if (event.key === "Escape" && props.modelValue) {
+  if (!props.modelValue) {
+    return;
+  }
+  if (event.key === "Escape") {
     close();
+    return;
+  }
+  if (event.key === "Tab") {
+    trapTabKey(event);
   }
 }
 
@@ -278,12 +342,19 @@ watch(
   function (isOpen) {
     syncPageScrollLock();
     if (isOpen) {
+      openerElement =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
       nextTick(function () {
         offsetX.value = 0;
         offsetY.value = 0;
         syncCompactModal();
         syncPageScrollLock();
+        focusInitialElement();
       });
+    } else {
+      restoreOpenerFocus();
     }
   },
 );
@@ -305,13 +376,24 @@ onBeforeUnmount(function () {
 <template>
   <teleport to="body">
     <div v-if="modelValue" :class="containerClass">
-      <div ref="modalRef" :class="panelClass" :style="modalStyle">
+      <div
+        ref="modalRef"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="titleId"
+        tabindex="-1"
+        :class="panelClass"
+        :style="modalStyle"
+      >
         <header
           ref="dragHandleRef"
           :class="headerClass"
           @pointerdown="onPointerDown"
         >
-          <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+          <h3
+            :id="titleId"
+            class="text-sm font-semibold text-slate-800 dark:text-slate-100"
+          >
             {{ title }}
           </h3>
           <Button variant="ghost" icon-only tooltip="Close" @click="close">

@@ -75,12 +75,12 @@ function scheduleTargetCheck(): void {
   }
   targetCheckHandle = setTimeout(function () {
     targetCheckHandle = null;
-    warnUnmountedTargets(toasts.value);
+    warnUnmountedTargets(store, toasts.value);
   }, 0);
 }
 
 onMounted(function () {
-  registerContainer(props.id);
+  registerContainer(store, props.id);
 
   unsubscribeState = store.subscribe(function (state) {
     toasts.value = state.toasts;
@@ -123,7 +123,11 @@ onUnmounted(function () {
   if (typeof window !== "undefined") {
     window.removeEventListener("resize", updateStackMetrics);
   }
-  unregisterContainer(props.id);
+  for (const cleanup of moveCleanup.values()) {
+    cleanup();
+  }
+  moveCleanup.clear();
+  unregisterContainer(store, props.id);
 });
 
 function getProgressResetKey(id: ToastId): number {
@@ -416,7 +420,8 @@ interface CachedPosition {
 }
 
 const positionCache = new WeakMap<Element, CachedPosition>();
-const moveCleanup = new WeakMap<Element, () => void>();
+// Map (not WeakMap) so in-flight move transitions can be cancelled on unmount.
+const moveCleanup = new Map<Element, () => void>();
 
 // layoutTop/height (offset-based, ignores transforms) anchor the leave pin;
 // viewportTop/Left (visual, includes in-flight transforms) feed the FLIP.
@@ -692,6 +697,10 @@ function beforeLeave(el: Element) {
 
 function afterLeave(el: Element) {
   const element = el as HTMLElement;
+
+  // A move interrupted by the leave never fires transitionend; drop its
+  // listener so moveCleanup doesn't retain the detached element.
+  moveCleanup.get(element)?.();
 
   element.style.position = "";
   element.style.zIndex = "";

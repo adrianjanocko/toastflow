@@ -14,11 +14,16 @@
     "lint:fix": "eslint . --fix"
   },
   "packageManager": "pnpm@9.12.3",
+  "pnpm": {
+    "neverBuiltDependencies": [
+      "better-sqlite3"
+    ]
+  },
   "devDependencies": {
-    "eslint": "^10.9.1",
-    "eslint-plugin-vue": "~10.10.0",
-    "prettier": "3.9.6",
+    "eslint": "^10.14.0",
+    "eslint-plugin-vue": "~10.12.0",
+    "prettier": "3.9.10",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.69.0"
+    "typescript-eslint": "^8.72.1"
   }
 }

@@ -41,7 +41,9 @@ const runtimeConfig = useRuntimeConfig();
 const colorMode = useColorMode();
 const { stars: githubStars } = useGitHubStars("adrianjanocko", "toastflow");
 
-const libVersion = String(runtimeConfig.public.toastflowVersion ?? "0.0.0");
+const libVersion = computed(function () {
+  return String(runtimeConfig.public.toastflowVersion ?? "0.0.0");
+});
 const libReleasedAt = String(
   runtimeConfig.public.toastflowReleasedAt ?? "",
 ).trim();
@@ -88,20 +90,16 @@ const formattedReleaseDate = computed(function () {
     return libReleasedAt;
   }
 
+  // UTC keeps SSR and client output identical regardless of viewer timezone.
   return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Bratislava",
-    timeZoneName: "short",
+    dateStyle: "medium",
+    timeZone: "UTC",
   }).format(date);
 });
 const versionBadgeTitle = computed(function () {
   return formattedReleaseDate.value
-    ? `vue-toastflow v${libVersion} - Released ${formattedReleaseDate.value}`
-    : `vue-toastflow v${libVersion}`;
+    ? `vue-toastflow v${libVersion.value} - Released ${formattedReleaseDate.value}`
+    : `vue-toastflow v${libVersion.value}`;
 });
 const themeToggleLabel = computed(function () {
   if (!hasMounted.value) {
@@ -124,11 +122,19 @@ onMounted(function () {
   hasMounted.value = true;
 });
 
+useHead({
+  meta: [
+    {
+      name: "keywords",
+      content:
+        "vue toast, nuxt toast, toast notifications, toastflow, vue toast library, nuxt module, toast messages, vue 3 notifications, nuxt toast plugin",
+    },
+  ],
+});
+
 useSeoMeta({
   title: siteTitle,
   description: siteDescription,
-  keywords:
-    "vue toast, nuxt toast, toast notifications, toastflow, vue toast library, nuxt module, toast messages, vue 3 notifications, nuxt toast plugin",
   robots: "index,follow",
   author: "Adrián Janočko",
   ogType: "website",
@@ -385,7 +391,7 @@ function openMore(targetId = "more-info", offsetPx = 20) {
             target="_blank"
             tooltip="View on GitHub"
           >
-            <UIcon name="i-tabler-brand-github-copilot" class="size-4" />
+            <UIcon name="i-tabler-brand-github" class="size-4" />
             GitHub
             <span
               v-if="githubStars !== null"
@@ -501,8 +507,9 @@ function openMore(targetId = "more-info", offsetPx = 20) {
                     >headless hooks</NuxtLink
                   >
                   so you can render the same store logic with your own UI. The
-                  library weighs under 5 kB gzipped, has zero runtime
-                  dependencies, and supports Vue 3.5+ with full TypeScript
+                  framework-agnostic core is about 5.5 kB gzipped, the full Vue
+                  renderer with styles stays under 25 kB, there are zero runtime
+                  dependencies, and Vue 3.4+ is supported with full TypeScript
                   inference.
                 </p>
               </div>
@@ -567,7 +574,7 @@ function openMore(targetId = "more-info", offsetPx = 20) {
                     Install Toastflow for Vue and Nuxt
                   </h2>
                   <p class="text-slate-600 dark:text-slate-300">
-                    Works with Vue 3.5+ and Nuxt 3/4. Install the Vue plugin or
+                    Works with Vue 3.4+ and Nuxt 3/4. Install the Vue plugin or
                     the Nuxt module and start showing toast notifications in
                     minutes.
                   </p>
@@ -575,8 +582,8 @@ function openMore(targetId = "more-info", offsetPx = 20) {
                 <div class="flex gap-2">
                   <Button
                     variant="primary"
-                    href="/docs"
-                    tooltip="Open Nuxt quick start"
+                    href="/docs/vue/quick-start"
+                    tooltip="Open Vue quick start"
                   >
                     Docs
                   </Button>
@@ -599,17 +606,44 @@ function openMore(targetId = "more-info", offsetPx = 20) {
                 </div>
               </div>
 
-              <div
-                class="rounded-2xl border border-slate-200/60 bg-slate-50/60 p-4 dark:border-white/5 dark:bg-slate-800/65"
-              >
-                <p
-                  class="mb-2 text-[0.9rem] font-semibold text-slate-900 dark:text-slate-100"
+              <div class="grid gap-4 md:grid-cols-2">
+                <div
+                  class="rounded-2xl border border-slate-200/60 bg-slate-50/60 p-4 dark:border-white/5 dark:bg-slate-800/65"
                 >
-                  Install
-                </p>
-                <pre
-                  class="code-block bg-slate-900 p-3 text-slate-100"
-                ><code>npm install vue-toastflow<br/>npm install nuxt-toastflow</code></pre>
+                  <p
+                    class="mb-2 text-[0.9rem] font-semibold text-slate-900 dark:text-slate-100"
+                  >
+                    Vue
+                  </p>
+                  <pre
+                    class="code-block bg-slate-900 p-3 text-slate-100"
+                  ><code>npm install vue-toastflow
+
+// main.ts
+import { createToastflow } from "vue-toastflow";
+createApp(App).use(createToastflow()).mount("#app");
+
+// App.vue
+import { toast, ToastContainer } from "vue-toastflow";
+&lt;ToastContainer /&gt;
+toast.success({ title: "Saved" });</code></pre>
+                </div>
+
+                <div
+                  class="rounded-2xl border border-slate-200/60 bg-slate-50/60 p-4 dark:border-white/5 dark:bg-slate-800/65"
+                >
+                  <p
+                    class="mb-2 text-[0.9rem] font-semibold text-slate-900 dark:text-slate-100"
+                  >
+                    Nuxt
+                  </p>
+                  <pre
+                    class="code-block bg-slate-900 p-3 text-slate-100"
+                  ><code>npm install nuxt-toastflow
+
+// nuxt.config.ts
+modules: ["nuxt-toastflow"]</code></pre>
+                </div>
               </div>
 
               <div class="grid gap-3">

@@ -344,6 +344,13 @@ export default defineNuxtConfig({
       },
     },
   },
+  // Built-in node:sqlite (Node >= 22.5) instead of the native better-sqlite3
+  // addon, which has no prebuilt binary for current Node on Windows.
+  content: {
+    experimental: {
+      sqliteConnector: "native",
+    },
+  },
   site: {
     url: "https://www.toastflow.top",
     name: "Toastflow",

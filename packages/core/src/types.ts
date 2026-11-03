@@ -501,7 +501,7 @@ export type ToastLoadingResult<T> = Promise<T> & { toastId: ToastId };
 export interface ToastInstance extends ToastOptions {
   id: ToastId;
   createdAt: number;
-  phase?: ToastPhase;
+  phase: ToastPhase;
 }
 
 /**

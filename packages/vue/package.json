@@ -45,6 +45,7 @@
   "files": [
     "dist",
     "src",
+    "!src/**/*.test.ts",
     "README.md"
   ],
   "peerDependencies": {
@@ -55,11 +56,11 @@
   },
   "devDependencies": {
     "@typescript/typescript6": "^6.0.2",
-    "@vitejs/plugin-vue": "^6.0.8",
+    "@vitejs/plugin-vue": "^6.0.10",
     "typescript": "^7.0.2",
-    "vite": "^8.2.2",
-    "vite-plugin-dts": "^5.0.3",
-    "vitest": "^4.1.11",
-    "vue": "^3.5.42"
+    "vite": "^8.3.5",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^5.1.0",
+    "vue": "^3.5.44"
   }
 }

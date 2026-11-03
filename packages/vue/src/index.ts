@@ -1,6 +1,7 @@
 export * from "toastflow-core";
 export * from "./plugin";
 export * from "./toast";
+export * from "./symbols";
 export type { ToastUI } from "./toast-ui";
 
 export { default as ToastContainer } from "./components/ToastContainer.vue";

@@ -13,19 +13,36 @@
   "dependencies": {
     "@giscus/vue": "^3.1.1",
     "@highlightjs/vue-plugin": "^2.1.0",
-    "@nuxt/content": "^3.16.0",
-    "@nuxtjs/sitemap": "^8.5.0",
+    "@nuxt/content": "^3.16.2",
+    "@nuxtjs/sitemap": "^8.6.2",
     "@vue/repl": "^4.7.2",
-    "better-sqlite3": "^12.11.1",
-    "docus": "5.13.0",
+    "docus": "5.15.0",
     "highlight.js": "^11.12.0",
-    "nuxt": "^4.5.2",
+    "nuxt": "^4.6.4",
     "toastflow-core": "workspace:^",
     "vue-snowfall": "^1.1.8",
     "vue-toastflow": "workspace:^"
   },
   "devDependencies": {
-    "@iconify-json/tabler": "^1.2.38",
-    "vue-tsc": "^3.3.11"
+    "@iconify-json/tabler": "^1.2.43",
+    "@tiptap/core": "^3.32.2",
+    "@tiptap/extension-bubble-menu": "^3.32.2",
+    "@tiptap/extension-code": "^3.32.2",
+    "@tiptap/extension-collaboration": "^3.32.2",
+    "@tiptap/extension-drag-handle": "^3.32.2",
+    "@tiptap/extension-drag-handle-vue-3": "^3.32.2",
+    "@tiptap/extension-floating-menu": "^3.32.2",
+    "@tiptap/extension-horizontal-rule": "^3.32.2",
+    "@tiptap/extension-image": "^3.32.2",
+    "@tiptap/extension-mention": "^3.32.2",
+    "@tiptap/extension-node-range": "^3.32.2",
+    "@tiptap/extension-placeholder": "^3.32.2",
+    "@tiptap/markdown": "^3.32.2",
+    "@tiptap/pm": "^3.32.2",
+    "@tiptap/starter-kit": "^3.32.2",
+    "@tiptap/suggestion": "^3.32.2",
+    "@tiptap/vue-3": "^3.32.2",
+    "@tiptap/y-tiptap": "^3.0.7",
+    "vue-tsc": "^3.3.14"
   }
 }

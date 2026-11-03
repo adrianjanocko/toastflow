@@ -539,6 +539,15 @@ export function createToastStore(
       assertToastType(options.type, "update");
     }
 
+    // A toast that is already leaving is on its way out; patching it would
+    // only restart a timer for a toast the renderer is removing.
+    if (
+      located.location === "visible" &&
+      (located.toast.phase === "leaving" || located.toast.phase === "clear-all")
+    ) {
+      return;
+    }
+
     // Deep-merge nested objects so partial updates don't lose existing sub-fields
     const merged: ToastOptions = {
       ...located.toast,
@@ -559,11 +568,8 @@ export function createToastStore(
     const scopeChanged =
       updated.position !== located.toast.position ||
       updated.containerId !== located.toast.containerId;
-    const canMove =
-      located.toast.phase !== "leaving" && located.toast.phase !== "clear-all";
-
     if (located.location === "visible") {
-      if (scopeChanged && canMove) {
+      if (scopeChanged) {
         moveVisibleToast(located.toast, updated);
       } else {
         rescheduleAutoDismiss(updated);
@@ -896,7 +902,13 @@ export function createToastStore(
     const timer = timers.get(id);
     const toastInstance = state.toasts.find((t) => t.id === id);
 
-    if (!toastInstance) {
+    // Leaving toasts are still in state for the leave animation; a pointer
+    // leave during it must not start a fresh timer.
+    if (
+      !toastInstance ||
+      toastInstance.phase === "leaving" ||
+      toastInstance.phase === "clear-all"
+    ) {
       timers.delete(id);
       return;
     }

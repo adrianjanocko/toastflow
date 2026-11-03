@@ -53,7 +53,12 @@ const maxVisibleOptions = [0, 1, 2, 3, 5, 10];
     </div>
 
     <div>
-      <SectionHeading text="Layout (global)" />
+      <SectionHeading text="Layout" />
+      <p
+        class="-mt-2 mb-3 text-[0.7rem] leading-snug text-slate-500 dark:text-slate-400"
+      >
+        Applied per toast; the newest toast's values win for its stack.
+      </p>
       <CardLayout grid>
         <InputField
           label="Offset"

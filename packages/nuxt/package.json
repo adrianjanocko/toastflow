@@ -68,8 +68,8 @@
     "vue-toastflow": "workspace:^"
   },
   "devDependencies": {
-    "@nuxt/schema": "^4.5.2",
-    "tsup": "^8.5.1",
+    "@nuxt/schema": "^4.6.4",
+    "tsup": "^9.0.0",
     "typescript": "^7.0.2"
   }
 }

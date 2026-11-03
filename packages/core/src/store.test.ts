@@ -236,6 +236,22 @@ describe("createToastStore", () => {
   });
 
   describe("pause / resume", () => {
+    it("resume is a no-op for a toast that is already leaving", () => {
+      const store = createToastStore({
+        duration: 1000,
+        pauseStrategy: "reset",
+      });
+      const id = store.show("Hello");
+      const events: ToastEvent[] = [];
+      store.subscribeEvents((event) => events.push(event));
+
+      store.dismissAll();
+      store.resume(id);
+
+      expect(events).toEqual([]);
+      expect(vi.getTimerCount()).toBe(1); // only the clear-all removal
+    });
+
     it("resume strategy continues with the remaining time", () => {
       const store = createToastStore({
         duration: 1000,

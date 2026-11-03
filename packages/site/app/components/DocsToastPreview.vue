@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, provide, ref, type InjectionKey } from "vue";
+import { computed, provide, ref } from "vue";
 import {
   createToastStore,
   toast,
   ToastContainer,
+  toastStoreKey,
   type ToastId,
-  type ToastStore,
 } from "vue-toastflow";
 
 type PreviewVariant =
@@ -22,17 +22,20 @@ const props = withDefaults(
 
 const { isLoading, showActionToast, showLoadingToast } = useToastDemos();
 const updateId = ref<ToastId | null>(null);
-const stylingPreviewStore = createToastStore({
-  duration: 6500,
-  position: "top-right",
-  progressBar: true,
-  width: "350px",
-});
-const toastStoreKey = Symbol.for(
-  "vue-toastflow.toast-store",
-) as InjectionKey<ToastStore>;
-
-provide(toastStoreKey, stylingPreviewStore);
+const stylingPreviewStore =
+  props.variant === "styling"
+    ? createToastStore({
+        duration: 6500,
+        position: "top-right",
+        progressBar: true,
+        width: "350px",
+      })
+    : null;
+// Only the styling variant renders its own container; providing globally
+// would hijack any nested ToastContainer in the other variants.
+if (stylingPreviewStore) {
+  provide(toastStoreKey, stylingPreviewStore);
+}
 const previewDescription = computed(() => {
   switch (props.variant) {
     case "create":
@@ -117,7 +120,7 @@ function showTimedToast() {
 }
 
 function showGlobalStyledToast() {
-  stylingPreviewStore.show({
+  stylingPreviewStore?.show({
     type: "info",
     title: "Global variables",
     description: "Font, radius, and color tokens from :root.",
@@ -125,7 +128,7 @@ function showGlobalStyledToast() {
 }
 
 function showStyledToast() {
-  stylingPreviewStore.show({
+  stylingPreviewStore?.show({
     type: "info",
     title: "Release",
     description: "v1.0.0 is out.",
@@ -134,7 +137,7 @@ function showStyledToast() {
 }
 
 function showInlineStyledToast() {
-  stylingPreviewStore.show({
+  stylingPreviewStore?.show({
     type: "custom",
     title: "Runtime accent",
     description: "One-off color override, inherited global structure.",

@@ -13,7 +13,6 @@ import LoadingPanel from "@/components/LoadingPanel.vue";
 type ReplFiles = Record<string, string>;
 
 declare const __TOASTFLOW_CORE_VERSION__: string | undefined;
-declare const __VUE_TOASTFLOW_VERSION__: string | undefined;
 declare const __TOASTFLOW_LOCAL_DEV__: boolean | undefined;
 
 const TOASTFLOW_CORE_VERSION = __TOASTFLOW_CORE_VERSION__ || "latest";
@@ -94,7 +93,7 @@ function patchFilesForLocalDev(files: ReplFiles): ReplFiles {
   );
 }
 
-const shellEl = ref<HTMLElement | null>(null);
+const shellEl = shallowRef<HTMLElement | null>(null);
 let visibilityObserver: IntersectionObserver | null = null;
 
 // The REPL bundle (editor + compiler) is heavy — defer loading it until the

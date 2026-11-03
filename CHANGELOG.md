@@ -1,0 +1,68 @@
+# Changelog
+
+All notable changes to the Toastflow packages are documented here. Versions are
+listed per package; dates are release dates.
+
+## Unreleased
+
+### toastflow-core
+
+- `ToastInstance.phase` is now a required type field (it was always set at runtime).
+- `update()` is a no-op for toasts that are already leaving or being cleared.
+- `resume()` no longer starts a new timer (or emits `timer-reset`) for a toast that is already leaving.
+
+### vue-toastflow
+
+- `toastStoreKey` is exported so a subtree can provide its own store.
+- Move transitions still running when `<ToastContainer>` unmounts, or when a moving toast leaves, are cleaned up.
+- Container misconfiguration warnings are tracked per store, so a subtree with its own provided store can mount its own default container without a false "multiple containers" warning.
+- Test files are no longer emitted into `dist` or included in the published package.
+- First unit-test suite for the Vue package.
+
+### Docs & site
+
+- Reference fixes: `alignment` values, icon map, event semantics, `loading()` return type, Nuxt config serialization, `update()` validation.
+- New docs: button `gap`/`contentGap`, lifecycle hooks in the configuration reference, `ToastCSSOverrides` keys, Nuxt `$toast` injection, standalone `<Toast>`/`<ToastProgress>`, duplicate semantics, custom store per subtree.
+- Playground: share links no longer restore HTML rendering, state from the URL is validated, "Update last" tracks dismissed toasts, reset restores the initial state, snippets match the buttons, new controls for `showIcon`, `theme`, `css`, and the `custom` type.
+- Landing copy corrected (bundle size, Vue 3.4+ peer range).
+- Site content uses the built-in `node:sqlite` connector instead of the native `better-sqlite3` addon (Node >= 22.5).
+
+### Tooling
+
+- Dependencies updated to latest (Nuxt 4.6, Docus 5.15, Vite 8.3, Vitest 5, tsup 9, ESLint 10.14). `@nuxtjs/sitemap` stays on 8.x (9.x needs `@nuxtjs/robots` 7, Docus ships 6).
+- Site declares the `@tiptap/*` peers of `@nuxt/ui` directly so they resolve to one version (mixed 3.27/3.32 copies broke Vite dependency optimization in dev).
+
+## 2026-08-31
+
+### toastflow-core 1.3.0
+
+- `show()` accepts a full payload object plus an options argument; options override everything except `title`/`description`.
+- `update()` re-runs placement: changing `position`/`containerId` moves the toast, applies capacity rules (evict or queue) and backfills the old position from its queue.
+- Eviction frees as many slots as needed for a smaller per-toast `maxVisible` without draining queued toasts.
+- Dismissing a toast twice (or `dismiss` + `dismissAll`) no longer re-runs `onClose`/`onUnmount`.
+- Updates and duplicate re-shows keep a hovered toast's timer paused.
+- `resume()` without a preceding `pause()` cancels the old timeout.
+- `loading()` success/error reset only `duration`/`progressBar` back to the global config.
+- Renamed `isNumberFinite` to `isPositiveFiniteNumber`.
+
+### vue-toastflow 1.3.0
+
+- `toast.show()` overload matches the widened core signature.
+- Mouse leave always resumes a toast paused by hovering, even if `pauseOnHover` changed mid-hover.
+- Aria labels strip HTML only when `supportHtml` is enabled.
+- Container z-index is driven only by toasts belonging to that container.
+
+### nuxt-toastflow 1.1.0
+
+- `useToast()`/`toast` proxy is SSR-safe: no-ops instead of crashes, ignores thenable/reactivity probes, supports spread and `Object.keys`.
+
+## 2026-07-12
+
+### toastflow-core 1.2.3 · vue-toastflow 1.2.1 · nuxt-toastflow 1.0.3
+
+- Multiple containers: `<ToastContainer id>`, `containerId` option, `dismissAll({ containerId })`, per container + position queues and duplicate detection.
+- Headless slot API (`<ToastContainer v-slot="{ toast, ui }">`) and `toastflow-core` as a standalone zero-dependency engine.
+- Nuxt module with auto-imports, generated client-only plugin, config in `nuxt.config`.
+- Sanitizer hook, focus handoff on dismiss, interruption-safe stack move animation.
+
+Earlier history: see git tags.

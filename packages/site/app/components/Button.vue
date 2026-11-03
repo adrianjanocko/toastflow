@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import NewBadge from "./NewBadge.vue";
+import { computed, useSlots } from "vue";
 
 const props = withDefaults(
   defineProps<{
@@ -14,7 +13,6 @@ const props = withDefaults(
       | "toggle"
       | "pill"
       | "ghost";
-    isNew?: boolean;
     tooltip?: string;
     iconOnly?: boolean;
     ariaLabel?: string;
@@ -24,7 +22,6 @@ const props = withDefaults(
   }>(),
   {
     variant: "outline",
-    isNew: false,
     iconOnly: false,
   },
 );
@@ -81,13 +78,6 @@ const baseClass = computed(function () {
   return "tf-btn-base inline-flex items-center gap-2 font-medium transition-colors duration-300 cursor-pointer shrink-0";
 });
 
-const newBadgeClass = computed(function () {
-  if (props.isNew) {
-    return "flex w-full items-center justify-between";
-  }
-  return "";
-});
-
 function onClick(event: MouseEvent) {
   if (!props.href && props.modelValue !== undefined) {
     emit("update:modelValue", !props.modelValue);
@@ -95,11 +85,24 @@ function onClick(event: MouseEvent) {
   emit("click", event);
 }
 
+const slots = useSlots();
+
+const isToggleVariant = computed(function () {
+  return props.variant === "toggle" || props.variant === "pill";
+});
+
+const ariaPressedAttr = computed(function () {
+  if (!isToggleVariant.value || props.href || props.modelValue === undefined) {
+    return undefined;
+  }
+  return isActive.value;
+});
+
 const ariaLabelAttr = computed(function () {
   if (props.ariaLabel) {
     return props.ariaLabel;
   }
-  if (props.iconOnly && props.tooltip) {
+  if (props.tooltip && (props.iconOnly || !slots.default)) {
     return props.tooltip;
   }
   return undefined;
@@ -124,13 +127,13 @@ const relAttr = computed(function () {
     :target="props.target"
     :rel="relAttr"
     class="btn"
-    :class="[baseClass, sizeClass, shapeClass, variantClass, newBadgeClass]"
+    :class="[baseClass, sizeClass, shapeClass, variantClass]"
     :title="props.tooltip || undefined"
     :aria-label="ariaLabelAttr"
+    :aria-pressed="ariaPressedAttr"
     @click="onClick"
   >
     <slot />
-    <NewBadge v-if="isNew" />
   </component>
 </template>
 

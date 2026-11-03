@@ -53,11 +53,7 @@ const faviconHref = computed(
 const site = useSiteConfig();
 const route = useRoute();
 const { locale, locales, isEnabled, switchLocalePath } = useDocusI18n();
-const {
-  isEnabled: isAssistantEnabled,
-  panelWidth: assistantPanelWidth,
-  shouldPushContent,
-} = useAssistant();
+const { isEnabled: isAssistantEnabled } = useAssistant();
 
 const nuxtUiLocale = computed(
   () =>
@@ -109,13 +105,16 @@ useHead({
 
     return (seo.titleTemplate || "%s | Toastflow").replace("%s", titleChunk);
   },
-  meta: [{ name: "viewport", content: "width=device-width, initial-scale=1" }],
+  meta: [
+    { name: "viewport", content: "width=device-width, initial-scale=1" },
+    ...(seo.keywords ? [{ name: "keywords", content: seo.keywords }] : []),
+  ],
   link: computed(() => [
     {
       key: "icon-svg",
       rel: "icon",
       href: faviconHref.value,
-      type: faviconHref.value.endsWith(".svg") ? "image/svg+xml" : undefined,
+      ...(faviconHref.value.endsWith(".svg") ? { type: "image/svg+xml" } : {}),
     },
     {
       key: "icon-png",
@@ -134,7 +133,13 @@ useHead({
     { key: "manifest", rel: "manifest", href: "/site.webmanifest" },
     ...(isDocsRoute.value
       ? []
-      : [{ key: "canonical", rel: "canonical", href: canonicalUrl.value }]),
+      : [
+          {
+            key: "canonical",
+            rel: "canonical" as const,
+            href: canonicalUrl.value,
+          },
+        ]),
   ]),
   htmlAttrs: {
     lang,
@@ -145,7 +150,6 @@ useHead({
 useSeoMeta({
   title: () => seoTitle.value,
   description: () => seoDescription.value,
-  keywords: () => seo.keywords,
   robots: "index,follow",
   author: "Adrian Janocko",
   ogType: "website",
@@ -215,18 +219,9 @@ const { subNavigationMode } = useSubNavigation(navigation);
 
     <div
       :class="[
-        isDocsRoute && isAssistantEnabled && shouldPushContent
-          ? 'transition-[margin-right] duration-200 ease-linear will-change-[margin-right]'
-          : '',
         { 'tf-docs-shell': isDocsRoute },
         { 'docus-sub-header': isDocsRoute && subNavigationMode === 'header' },
       ]"
-      :style="{
-        marginRight:
-          isDocsRoute && isAssistantEnabled && shouldPushContent
-            ? `${assistantPanelWidth}px`
-            : '0',
-      }"
     >
       <AppHeader v-if="isDocsRoute && $route.meta.header !== false" />
       <NuxtLayout>

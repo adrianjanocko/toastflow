@@ -23,6 +23,7 @@ defineProps<{
   progressBar: boolean;
   pauseOnHover: boolean;
   closeButton: boolean;
+  showIcon: boolean;
   closeOnClick: boolean;
   swipeToDismiss: boolean;
   supportHtml: boolean;
@@ -44,6 +45,7 @@ const emit = defineEmits<{
   "update:progressBar": [boolean];
   "update:pauseOnHover": [boolean];
   "update:closeButton": [boolean];
+  "update:showIcon": [boolean];
   "update:closeOnClick": [boolean];
   "update:swipeToDismiss": [boolean];
   "update:supportHtml": [boolean];
@@ -141,6 +143,15 @@ function emitButtonUpdate(id: string, updates: Partial<PlaygroundButton>) {
 
         <Button
           variant="toggle"
+          :model-value="showIcon"
+          tooltip="Show icon"
+          @update:model-value="emit('update:showIcon', $event)"
+        >
+          <span>Show icon</span>
+        </Button>
+
+        <Button
+          variant="toggle"
           :model-value="closeOnClick"
           tooltip="Close on click"
           @update:model-value="emit('update:closeOnClick', $event)"
@@ -220,6 +231,12 @@ function emitButtonUpdate(id: string, updates: Partial<PlaygroundButton>) {
           Queue
         </Button>
       </CardLayout>
+      <p
+        class="mt-2 text-[0.7rem] leading-snug text-slate-500 dark:text-slate-400"
+      >
+        When the stack is full (max visible): queue holds new toasts until a
+        slot frees; off = oldest gets evicted.
+      </p>
     </div>
 
     <div>
