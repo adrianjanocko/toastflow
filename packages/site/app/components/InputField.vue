@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import CardLayout from "@/components/card/CardLayout.vue";
 
 const props = withDefaults(
@@ -43,11 +43,8 @@ function onSelect(event: Event) {
   emit("update:modelValue", raw);
 }
 
-function getInputId() {
-  return `field-${Math.random().toString(36).slice(2, 9)}`;
-}
-
-const inputId = getInputId();
+// SSR-stable: the playground is server-rendered, so ids must match on hydrate.
+const inputId = `field-${useId()}`;
 const nameAttr = computed(function () {
   if (props.name?.trim()) {
     return props.name.trim();

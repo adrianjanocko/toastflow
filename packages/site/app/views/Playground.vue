@@ -30,6 +30,7 @@ import {
   type ToastOrder,
   type ToastPosition,
   type ToastState,
+  type ToastSwipeDirection,
   type ToastType,
 } from "toastflow-core";
 import ActionsFooter from "../components/ActionsFooter.vue";
@@ -104,6 +105,9 @@ const snippetDefaults = {
   showIcon: config.showIcon,
   closeOnClick: config.closeOnClick,
   swipeToDismiss: config.swipeToDismiss,
+  swipeDirection: (typeof config.swipeDirection === "string"
+    ? config.swipeDirection
+    : "right") as ToastSwipeDirection,
   supportHtml: config.supportHtml,
   showCreatedAt: config.showCreatedAt,
 } as const;
@@ -124,6 +128,12 @@ const VALID_PROGRESS_ALIGNMENTS = new Set<ToastProgressAlignment>([
   "right-to-left",
 ]);
 const VALID_ORDERS = new Set<ToastOrder>(["newest", "oldest"]);
+const VALID_SWIPE_DIRECTIONS = new Set<ToastSwipeDirection>([
+  "right",
+  "left",
+  "up",
+  "down",
+]);
 const VALID_PAUSE_STRATEGIES = new Set<PauseStrategy>(["resume", "reset"]);
 const VALID_BUTTONS_ALIGNMENTS = new Set<ToastButtonsAlignment>([
   "top-left",
@@ -274,6 +284,7 @@ const closeButton = ref(initialState.closeButton);
 const showIcon = ref(initialState.showIcon);
 const closeOnClick = ref(initialState.closeOnClick);
 const swipeToDismiss = ref(initialState.swipeToDismiss);
+const swipeDirection = ref<ToastSwipeDirection>(initialState.swipeDirection);
 
 const supportHtml = ref(initialState.supportHtml);
 
@@ -946,6 +957,7 @@ const baseConfig = computed<Partial<ToastOptions>>(function () {
     showIcon: showIcon.value,
     closeOnClick: closeOnClick.value,
     swipeToDismiss: swipeToDismiss.value,
+    swipeDirection: swipeDirection.value,
 
     supportHtml: supportHtml.value,
 
@@ -1137,6 +1149,7 @@ function resetToDefaults() {
   showIcon.value = defaults.showIcon;
   closeOnClick.value = defaults.closeOnClick;
   swipeToDismiss.value = defaults.swipeToDismiss;
+  swipeDirection.value = defaults.swipeDirection;
 
   supportHtml.value = defaults.supportHtml;
   showCreatedAt.value = defaults.showCreatedAt;
@@ -1247,6 +1260,7 @@ const shareableState = computed(function () {
     showIcon: showIcon.value,
     closeOnClick: closeOnClick.value,
     swipeToDismiss: swipeToDismiss.value,
+    swipeDirection: swipeDirection.value,
     showCreatedAt: showCreatedAt.value,
     theme: theme.value,
     accentColor: accentColor.value,
@@ -1410,6 +1424,7 @@ function hydrateFromQuery() {
   applyBoolean(showIcon, "showIcon");
   applyBoolean(closeOnClick, "closeOnClick");
   applyBoolean(swipeToDismiss, "swipeToDismiss");
+  applyEnum(swipeDirection, "swipeDirection", VALID_SWIPE_DIRECTIONS);
 
   // Never restore HTML rendering from a URL — shared links must not be able
   // to inject markup into the page.
@@ -1683,6 +1698,9 @@ function buildSharedOptionLines() {
   add("showIcon", showIcon.value, snippetDefaults.showIcon);
   add("closeOnClick", closeOnClick.value, snippetDefaults.closeOnClick);
   add("swipeToDismiss", swipeToDismiss.value, snippetDefaults.swipeToDismiss);
+  if (swipeToDismiss.value) {
+    add("swipeDirection", swipeDirection.value, snippetDefaults.swipeDirection);
+  }
   add("supportHtml", supportHtml.value, snippetDefaults.supportHtml);
   add("showCreatedAt", showCreatedAt.value, snippetDefaults.showCreatedAt);
   add("theme", theme.value.trim());
@@ -1974,6 +1992,7 @@ watch(isOnboardingOpen, function (open) {
         v-model:showIcon="showIcon"
         v-model:closeOnClick="closeOnClick"
         v-model:swipeToDismiss="swipeToDismiss"
+        v-model:swipeDirection="swipeDirection"
         v-model:supportHtml="supportHtml"
         v-model:showCreatedAt="showCreatedAt"
         v-model:enableButtons="enableButtons"

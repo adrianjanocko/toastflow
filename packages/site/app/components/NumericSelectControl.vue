@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 
 import Button from "./Button.vue";
 
@@ -24,7 +24,8 @@ const emit = defineEmits<{
   "update:value": [number];
 }>();
 
-const selectId = `numeric-select-${Math.random().toString(36).slice(2, 9)}`;
+// SSR-stable id (see InputField).
+const selectId = `numeric-select-${useId()}`;
 
 const selectOptions = computed(function () {
   const base = Array.from(new Set([0, ...props.options, props.value])).sort(

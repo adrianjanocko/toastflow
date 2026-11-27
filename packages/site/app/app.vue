@@ -217,31 +217,43 @@ const { subNavigationMode } = useSubNavigation(navigation);
   <UApp :locale="nuxtUiLocale">
     <NuxtLoadingIndicator color="var(--ui-primary)" />
 
-    <div
-      :class="[
-        { 'tf-docs-shell': isDocsRoute },
-        { 'docus-sub-header': isDocsRoute && subNavigationMode === 'header' },
-      ]"
-    >
-      <AppHeader v-if="isDocsRoute && $route.meta.header !== false" />
-      <NuxtLayout>
-        <NuxtPage />
-      </NuxtLayout>
-      <AppFooter v-if="isDocsRoute && $route.meta.footer !== false" />
-    </div>
+    <!-- Same flex shell as Docus: the assistant USidebar is a flex sibling whose
+         gap element pushes the content aside. Its fixed container has no
+         background of its own, so rendering it outside this row makes it
+         overlay (and show through) the page. -->
+    <div class="flex">
+      <div
+        class="min-w-0 flex-1"
+        :class="[
+          { 'tf-docs-shell': isDocsRoute },
+          {
+            'docus-sub-header': isDocsRoute && subNavigationMode === 'header',
+          },
+        ]"
+      >
+        <AppHeader v-if="isDocsRoute && $route.meta.header !== false" />
+        <NuxtLayout>
+          <NuxtPage />
+        </NuxtLayout>
+        <AppFooter v-if="isDocsRoute && $route.meta.footer !== false" />
 
-    <ClientOnly>
-      <LazyUContentSearch
-        v-if="isDocsRoute"
-        :files="files"
-        :navigation="navigation"
-        :color-mode="!forcedColorMode"
-      />
-      <template v-if="isDocsRoute && isAssistantEnabled">
+        <ClientOnly>
+          <LazyUContentSearch
+            v-if="isDocsRoute"
+            :files="files"
+            :navigation="navigation"
+            :color-mode="!forcedColorMode"
+          />
+          <LazyAssistantFloatingInput
+            v-if="isDocsRoute && isAssistantEnabled"
+          />
+        </ClientOnly>
+      </div>
+
+      <ClientOnly v-if="isDocsRoute && isAssistantEnabled">
         <LazyAssistantPanel />
-        <LazyAssistantFloatingInput />
-      </template>
-    </ClientOnly>
+      </ClientOnly>
+    </div>
 
     <ToastContainer v-if="isDocsRoute" />
   </UApp>

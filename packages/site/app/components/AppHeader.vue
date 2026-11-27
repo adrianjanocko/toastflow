@@ -47,7 +47,7 @@ function toggleColorMode() {
       <AppHeaderCTA />
 
       <template v-if="isAssistantEnabled">
-        <AssistantChat />
+        <AskAiButton />
       </template>
 
       <template v-if="isEnabled && locales.length > 1">

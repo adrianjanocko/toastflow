@@ -3,7 +3,35 @@
 All notable changes to the Toastflow packages are documented here. Versions are
 listed per package; dates are release dates.
 
-## Unreleased — beta: toastflow-core 1.4.0-beta.0 · vue-toastflow 1.4.0-beta.0 · nuxt-toastflow 1.1.1-beta.0
+## Unreleased
+
+### toastflow-core
+
+- Throwing lifecycle hooks (`onMount`, `onClose`, `onUnmount`) and `subscribe`/`subscribeEvents` listeners no longer abort store operations; the error is logged and the operation completes.
+- `onMount` runs exactly once per toast and `onUnmount` exactly once for every mounted toast — including a toast moved into a full queued scope by `update()` (previously mounted twice) and one dismissed while parked in a queue (previously never unmounted).
+- `loading()` no longer leaves a toast spinning forever: a failing `success` resolver falls back to the error state, and if that fails too the toast is dismissed.
+- Durations above the `setTimeout` limit (~24.8 days) are capped instead of overflowing into an immediate dismiss.
+- `maxVisible` is normalized: non-finite → default, negative → unlimited, fractional → floored (`NaN` used to queue every toast forever).
+- New store option `createToastStore(config, { onError })` receives every caught error with its `source`; default logs with `console.error`.
+- New `swipeDirection` option (`"left" | "right" | "up" | "down"` or a list; default `"right"`).
+- Randomized lifecycle-invariant test suite (250 seeded sequences) plus robustness tests.
+
+### vue-toastflow
+
+- A toast shown while the only other toast in its stack is leaving no longer appears below it and jumps up afterwards.
+- Scrollable bottom stacks stay pinned to the newest toast after scroll mode activates.
+- A button with both `dismissOnClick` and `dismissAfterClick` dismisses once (a standalone `<Toast>` emitted `dismiss` twice).
+- `createToastflow(config, { onError })`: caught errors (hooks, listeners, loading resolvers, sanitizer, createdAt formatter) are logged only in development and silent in production builds unless you pass a handler. Container misconfiguration warnings are development-only too.
+- Swipe to dismiss in any configured direction (`swipeDirection`), with `touch-action` matched to the swipe axis.
+
+### Docs & site
+
+- AI assistant panel no longer overlays the page without a background; it pushes the content like Docus does.
+- Gradient "Ask AI" button in the docs header and on the playground (opens the docs with the assistant open).
+- Playground is server-rendered and hydrated when idle — no "Loading playground" placeholder; SSR-stable form ids.
+- New FAQ page with FAQPage structured data, a definition block on the overview, richer `SoftwareApplication` schema, and docs for the new guarantees and previously undocumented exports.
+
+## 1.4.0-beta.0 — beta: toastflow-core 1.4.0-beta.0 · vue-toastflow 1.4.0-beta.0 · nuxt-toastflow 1.1.1-beta.0
 
 ### toastflow-core
 

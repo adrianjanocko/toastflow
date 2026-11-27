@@ -1,3 +1,5 @@
+import { warnInDev } from "./errors";
+
 /**
  * Tracks mounted <ToastContainer> instances per store by their `id` prop so
  * that misconfigurations (duplicate ids, toasts targeting a container that is
@@ -28,7 +30,7 @@ function warnOnce(key: string, message: string): void {
     return;
   }
   warnedKeys.add(key);
-  console.warn(`[vue-toastflow] ${message}`);
+  warnInDev(message);
 }
 
 export function registerContainer(store: object, id: string | undefined): void {

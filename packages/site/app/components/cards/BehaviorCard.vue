@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref } from "vue";
+
 import type {
   PauseStrategy,
   ToastButtonsAlignment,
   ToastButtonsLayout,
   ToastOrder,
+  ToastSwipeDirection,
 } from "toastflow-core";
 
 import Button from "../Button.vue";
@@ -26,6 +28,7 @@ defineProps<{
   showIcon: boolean;
   closeOnClick: boolean;
   swipeToDismiss: boolean;
+  swipeDirection: ToastSwipeDirection;
   supportHtml: boolean;
   showCreatedAt: boolean;
   queue: boolean;
@@ -48,6 +51,7 @@ const emit = defineEmits<{
   "update:showIcon": [boolean];
   "update:closeOnClick": [boolean];
   "update:swipeToDismiss": [boolean];
+  "update:swipeDirection": [ToastSwipeDirection];
   "update:supportHtml": [boolean];
   "update:showCreatedAt": [boolean];
   "update:queue": [boolean];
@@ -63,6 +67,17 @@ const emit = defineEmits<{
   "remove-button": [string];
   "update-button": [string, Partial<PlaygroundButton>];
 }>();
+
+const swipeDirectionOptions: {
+  value: ToastSwipeDirection;
+  label: string;
+  icon: string;
+}[] = [
+  { value: "left", label: "Swipe left", icon: "i-tabler-arrow-left" },
+  { value: "right", label: "Swipe right", icon: "i-tabler-arrow-right" },
+  { value: "up", label: "Swipe up", icon: "i-tabler-arrow-up" },
+  { value: "down", label: "Swipe down", icon: "i-tabler-arrow-down" },
+];
 
 const orderOptions: { value: ToastOrder; label: string }[] = [
   { value: "newest", label: "Newest" },
@@ -167,6 +182,25 @@ function emitButtonUpdate(id: string, updates: Partial<PlaygroundButton>) {
         >
           <span>Swipe to dismiss</span>
         </Button>
+
+        <div
+          v-if="swipeToDismiss"
+          class="grid grid-cols-4 gap-1"
+          role="group"
+          aria-label="Swipe direction"
+        >
+          <Button
+            v-for="option in swipeDirectionOptions"
+            :key="option.value"
+            variant="toggle"
+            icon-only
+            :model-value="swipeDirection === option.value"
+            :tooltip="option.label"
+            @update:model-value="emit('update:swipeDirection', option.value)"
+          >
+            <UIcon :name="option.icon" class="size-4" />
+          </Button>
+        </div>
 
         <Button
           variant="toggle"

@@ -467,6 +467,11 @@ function collectItems(): HTMLElement[] {
 // bottom edge) unless the user scrolled away. Recorded before the update,
 // re-applied before the FLIP measures so the jump rides the move animation.
 const scrollPinState = new Map<HTMLElement, boolean>();
+// Distance from the bottom edge still treated as pinned. Must absorb the few
+// pixels of scroll padding/layout that settle after a stack first becomes
+// scrollable (a 4px tolerance lost the pin right after activation), while
+// staying well below a deliberate user scroll.
+const SCROLL_PIN_TOLERANCE = 16;
 
 function collectScrollStacks(): HTMLElement[] {
   const root = rootEl.value;
@@ -486,7 +491,7 @@ onBeforeUpdate(function () {
     }
     scrollPinState.set(
       el,
-      el.scrollHeight - el.scrollTop - el.clientHeight < 4,
+      el.scrollHeight - el.scrollTop - el.clientHeight <= SCROLL_PIN_TOLERANCE,
     );
   }
 
@@ -656,7 +661,10 @@ function moveFocusToNeighbour(element: HTMLElement, parent: HTMLElement) {
 function beforeLeave(el: Element) {
   const element = el as HTMLElement;
   const parent = element.parentElement;
-  if (!parent || parent.children.length <= 1) {
+  // Pin even a lone toast: left in flow, it would hold its slot for the whole
+  // leave animation, so a toast shown meanwhile lands below it and snaps up
+  // (unanimated) once the leaver is removed from the DOM.
+  if (!parent) {
     return;
   }
 

@@ -348,6 +348,48 @@ describe("useToastUI", () => {
       expect(calls).toEqual(["dismiss", "click"]);
     });
 
+    it("dismisses only once when dismissOnClick and dismissAfterClick are both set", () => {
+      const onDismiss = vi.fn();
+      const button: ToastButton = {
+        label: "Ok",
+        dismissOnClick: true,
+        dismissAfterClick: true,
+      };
+      const { ui } = setup({ id: "t1", title: "x" }, { onDismiss });
+
+      ui.value.actions.onButtonClick(button, fakeMouseEvent());
+
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it("still dismisses with dismissOnClick when the button onClick throws", () => {
+      const onDismiss = vi.fn();
+      const button: ToastButton = {
+        label: "Ok",
+        dismissOnClick: true,
+        onClick: () => {
+          throw new Error("click");
+        },
+      };
+      const { ui } = setup({ id: "t1", title: "x" }, { onDismiss });
+
+      expect(() =>
+        ui.value.actions.onButtonClick(button, fakeMouseEvent()),
+      ).toThrow("click");
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it("reports no buttons when every button is filtered out", () => {
+      const { ui } = setup({
+        id: "t1",
+        title: "x",
+        buttons: { buttons: [] },
+      });
+
+      expect(ui.value.buttons.has).toBe(false);
+      expect(ui.value.layout.showMetaRight).toBe(false);
+    });
+
     it("passes html buttons through the sanitizer", () => {
       const { ui } = setup({
         title: "x",

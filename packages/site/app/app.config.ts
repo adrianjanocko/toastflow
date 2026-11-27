@@ -74,11 +74,11 @@ export default defineAppConfig({
     faqQuestions: [
       "How do I install Toastflow in Vue?",
       "How do I install Toastflow in Nuxt?",
-      "When should I use toast vs useToast() in Nuxt?",
-      "How do I disable Toastflow CSS in Nuxt?",
-      "How do I import ToastContainer from nuxt-toastflow/runtime?",
+      "Should I use toast or useToast()?",
+      "How do I disable the default CSS?",
+      "How do I import ToastContainer in Nuxt?",
       "How do I customize Toastflow styles?",
-      "How do I build a headless toast renderer?",
+      "How do I build a headless renderer?",
     ],
     icons: {
       trigger: "i-tabler-sparkles",

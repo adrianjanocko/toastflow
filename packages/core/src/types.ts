@@ -29,6 +29,11 @@ export type ToastOrder = "newest" | "oldest";
  * Determines how the timer behaves after an interaction pause.
  */
 export type PauseStrategy = "resume" | "reset";
+
+/**
+ * Direction a toast can be swiped away in.
+ */
+export type ToastSwipeDirection = "left" | "right" | "up" | "down";
 /**
  * Semantic type that controls the toast's appearance.
  */
@@ -272,9 +277,14 @@ export interface ToastConfig {
    */
   closeOnClick: boolean;
   /**
-   * Allow dismissing a toast by swiping/dragging it to the right. (Default: false)
+   * Allow dismissing a toast by swiping/dragging it. (Default: false)
    */
   swipeToDismiss: boolean;
+  /**
+   * Direction(s) a toast can be swiped away in when `swipeToDismiss` is on,
+   * e.g. `"up"` or `["left", "right"]`. (Default: "right")
+   */
+  swipeDirection: ToastSwipeDirection | ToastSwipeDirection[];
 
   /**
    * Optional action buttons rendered inside a toast.
@@ -522,6 +532,40 @@ export type ToastStandaloneInstance = {
 export interface ToastState {
   toasts: ToastInstance[];
   queue: ToastInstance[];
+}
+
+/**
+ * Where a caught error came from. Errors thrown by user code inside these
+ * hooks never interrupt the store; they are handed to `onError` instead.
+ */
+export type ToastErrorSource =
+  | "onMount"
+  | "onClose"
+  | "onUnmount"
+  | "subscribe"
+  | "subscribeEvents"
+  | "loading"
+  | "sanitizer"
+  | "createdAtFormatter";
+
+/**
+ * Receives errors caught from user callbacks.
+ */
+export type ToastErrorHandler = (
+  error: unknown,
+  info: { source: ToastErrorSource },
+) => void;
+
+/**
+ * Store-level options (not per toast).
+ */
+export interface ToastStoreOptions {
+  /**
+   * Handle errors thrown by lifecycle hooks, listeners and loading resolvers.
+   * Route them to your error tracker, or pass a no-op to silence them.
+   * (Default: logs with `console.error`)
+   */
+  onError?: ToastErrorHandler;
 }
 
 /**

@@ -581,6 +581,15 @@
   cursor: grab;
 }
 
+/* Vertical swipes own the y axis; both axes leave nothing to scrolling. */
+.tf-toast--swipe-enabled[data-swipe-axis="y"] {
+  touch-action: pan-x;
+}
+
+.tf-toast--swipe-enabled[data-swipe-axis="both"] {
+  touch-action: none;
+}
+
 .tf-toast--swipe-enabled:active {
   cursor: grabbing;
 }

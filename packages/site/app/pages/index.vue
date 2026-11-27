@@ -5,31 +5,19 @@ definePageMeta({
   footer: false,
 });
 
-import {
-  computed,
-  defineAsyncComponent,
-  h,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-} from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { toast, ToastContainer } from "vue-toastflow";
 import Button from "@/components/Button.vue";
 import Badge from "@/components/Badge.vue";
-import LoadingPanel from "@/components/LoadingPanel.vue";
 import { useGitHubStars } from "@/composables/useGitHubStars";
 
-const Playground = defineAsyncComponent({
-  loader: () => import("@/views/Playground.vue"),
-  delay: 0,
-  suspensible: false,
-  loadingComponent: () =>
-    h(LoadingPanel, {
-      label: "Loading playground…",
-      class: "max-w-5xl min-h-150 lg:min-h-180",
-    }),
-});
+// Server-rendered so the playground shows instantly; hydration (the heavy JS)
+// is deferred until the browser is idle to keep TBT/INP low.
+// Compiler macro: the loader must be an inline arrow with a static import().
+const Playground = defineLazyHydrationComponent(
+  "idle",
+  () => import("@/views/Playground.vue"),
+);
 
 type ThemeMode = "light" | "dark";
 type SnowfallController = {
@@ -58,21 +46,6 @@ const prefersReducedMotion =
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const showMore = ref(true);
 const hasMounted = ref(false);
-// Defer the heavy playground chunk until the main thread is idle so initial
-// hydration stays responsive (TBT/INP).
-const isPlaygroundReady = ref(false);
-
-onMounted(function () {
-  function startPlayground() {
-    isPlaygroundReady.value = true;
-  }
-
-  if ("requestIdleCallback" in window) {
-    window.requestIdleCallback(startPlayground, { timeout: 2000 });
-  } else {
-    setTimeout(startPlayground, 200);
-  }
-});
 const themeMode = computed<ThemeMode>(function () {
   return colorMode.value === "dark" ? "dark" : "light";
 });
@@ -196,6 +169,16 @@ useHead({
           price: "0",
           priceCurrency: "USD",
         },
+        softwareVersion: libVersion.value,
+        license: "https://opensource.org/licenses/MIT",
+        isAccessibleForFree: true,
+        downloadUrl: "https://www.npmjs.com/package/vue-toastflow",
+        sameAs: [
+          "https://github.com/adrianjanocko/toastflow",
+          "https://www.npmjs.com/package/vue-toastflow",
+          "https://www.npmjs.com/package/nuxt-toastflow",
+          "https://www.npmjs.com/package/toastflow-core",
+        ],
         author: {
           "@type": "Person",
           name: "Adrian Janočko",
@@ -409,6 +392,8 @@ function openMore(targetId = "more-info", offsetPx = 20) {
             <UIcon name="i-tabler-book" class="size-4" />
             Documentation
           </Button>
+
+          <AskAiButton mode="link" />
         </div>
       </header>
 
@@ -455,20 +440,7 @@ function openMore(targetId = "more-info", offsetPx = 20) {
           </div>
         </section>
 
-        <ClientOnly>
-          <Playground v-if="isPlaygroundReady" :theme-mode="themeMode" />
-          <LoadingPanel
-            v-else
-            label="Loading playground…"
-            class="max-w-5xl min-h-150 lg:min-h-180"
-          />
-          <template #fallback>
-            <LoadingPanel
-              label="Loading playground…"
-              class="max-w-5xl min-h-150 lg:min-h-180"
-            />
-          </template>
-        </ClientOnly>
+        <Playground :theme-mode="themeMode" :hydrate-on-idle="2000" />
 
         <div class="grid w-full max-w-5xl gap-4">
           <div class="flex justify-center">
@@ -507,7 +479,7 @@ function openMore(targetId = "more-info", offsetPx = 20) {
                     >headless hooks</NuxtLink
                   >
                   so you can render the same store logic with your own UI. The
-                  framework-agnostic core is about 5.5 kB gzipped, the full Vue
+                  framework-agnostic core is about 6 kB gzipped, the full Vue
                   renderer with styles stays under 25 kB, there are zero runtime
                   dependencies, and Vue 3.4+ is supported with full TypeScript
                   inference.

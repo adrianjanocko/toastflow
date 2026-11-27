@@ -9,8 +9,10 @@ import type {
   ToastInstance,
   ToastStandaloneInstance,
   ToastStore,
+  ToastSwipeDirection,
   ToastType,
 } from "toastflow-core";
+import { reportToastError } from "./errors";
 import {
   defaultCreatedAtFormatter,
   isPositiveFiniteNumber,
@@ -307,6 +309,7 @@ export function useToastUI({
     handlePointerMove: handleSwipePointerMove,
     handlePointerUp: handleSwipePointerUp,
     handlePointerCancel: handleSwipePointerCancel,
+    swipeAxis,
     consumeSuppressedClick,
   } = useSwipeDismiss(toast, dismissCurrent);
   const { handleClick, handleCloseClick } = useClickHandlers(
@@ -463,6 +466,7 @@ export function useToastUI({
       class: rootClasses.value,
       "aria-label": toastAriaLabel.value || undefined,
       "data-align": toast.value.alignment,
+      "data-swipe-axis": isSwipeEnabled.value ? swipeAxis.value : undefined,
       style: toastStyle.value,
       onClick: handleClick,
       onKeydown: handleKeydown,
@@ -726,7 +730,7 @@ function applySanitizer(toast: ToastInstance, html: string): string {
   try {
     return sanitizer(html);
   } catch (error) {
-    console.error("[vue-toastflow] Something failed in sanitizer", error);
+    reportToastError(error, "sanitizer");
     // Fail closed: dropping the content beats rendering it unsanitized.
     return "";
   }
@@ -799,10 +803,7 @@ function useAria(toast: Ref<ToastInstance>) {
     try {
       return formatter(toast.value.createdAt);
     } catch (error) {
-      console.error(
-        "[vue-toastflow] Something failed in createdAtFormatter",
-        error,
-      );
+      reportToastError(error, "createdAtFormatter");
     }
 
     return defaultCreatedAtFormatter(toast.value.createdAt);
@@ -1062,11 +1063,60 @@ function useHoverPause(
   };
 }
 
+const SWIPE_DIRECTIONS: ReadonlySet<ToastSwipeDirection> = new Set([
+  "left",
+  "right",
+  "up",
+  "down",
+]);
+
+// Accepts one direction or a list; unknown values are ignored and an empty
+// result falls back to "right" (the historical behavior).
+export function resolveSwipeDirections(
+  value: unknown,
+): ReadonlySet<ToastSwipeDirection> {
+  const list = Array.isArray(value) ? value : [value];
+  const directions = new Set<ToastSwipeDirection>();
+  for (const item of list) {
+    if (SWIPE_DIRECTIONS.has(item as ToastSwipeDirection)) {
+      directions.add(item as ToastSwipeDirection);
+    }
+  }
+  if (!directions.size) {
+    directions.add("right");
+  }
+  return directions;
+}
+
+// Which pointer axis the swipe owns; the other one stays with page scrolling
+// (mapped to `touch-action` in CSS via data-swipe-axis).
+export function swipeAxisOf(
+  directions: ReadonlySet<ToastSwipeDirection>,
+): "x" | "y" | "both" {
+  const horizontal = directions.has("left") || directions.has("right");
+  const vertical = directions.has("up") || directions.has("down");
+  if (horizontal && vertical) {
+    return "both";
+  }
+  return vertical ? "y" : "x";
+}
+
+function isHorizontalDirection(direction: ToastSwipeDirection): boolean {
+  return direction === "left" || direction === "right";
+}
+
 function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
   const isSwipeEnabled = computed(function () {
     return Boolean(toast.value.swipeToDismiss);
   });
+  const directions = computed(function () {
+    return resolveSwipeDirections(toast.value.swipeDirection);
+  });
+  const swipeAxis = computed(function () {
+    return swipeAxisOf(directions.value);
+  });
   const swipeOffsetX = ref(0);
+  const swipeOffsetY = ref(0);
   const swipeOpacity = ref(1);
   const isDragging = ref(false);
   const suppressClick = ref(false);
@@ -1074,7 +1124,8 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
   const startX = ref(0);
   const startY = ref(0);
   const toastWidth = ref(0);
-  const axisLocked = ref(false);
+  const toastHeight = ref(0);
+  const lockedDirection = ref<ToastSwipeDirection | null>(null);
   const blockedByDirection = ref(false);
   const hasMoved = ref(false);
 
@@ -1084,13 +1135,14 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
     if (
       !isSwipeEnabled.value &&
       swipeOffsetX.value === 0 &&
+      swipeOffsetY.value === 0 &&
       swipeOpacity.value === 1
     ) {
       return {};
     }
 
     return {
-      transform: `translate3d(${swipeOffsetX.value}px, 0, 0)`,
+      transform: `translate3d(${swipeOffsetX.value}px, ${swipeOffsetY.value}px, 0)`,
       opacity: swipeOpacity.value,
       transition: isDragging.value
         ? "none"
@@ -1107,20 +1159,26 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
 
   function resetPointerState() {
     activePointerId.value = null;
-    axisLocked.value = false;
+    lockedDirection.value = null;
     blockedByDirection.value = false;
     hasMoved.value = false;
     toastWidth.value = 0;
+    toastHeight.value = 0;
   }
 
   function restorePosition() {
     isDragging.value = false;
 
-    if (swipeOffsetX.value === 0 && swipeOpacity.value === 1) {
+    if (
+      swipeOffsetX.value === 0 &&
+      swipeOffsetY.value === 0 &&
+      swipeOpacity.value === 1
+    ) {
       return;
     }
 
     swipeOffsetX.value = 0;
+    swipeOffsetY.value = 0;
     swipeOpacity.value = 1;
   }
 
@@ -1152,6 +1210,27 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
     return !isInteractiveTarget(event.target);
   }
 
+  // Distance travelled along the locked direction (never negative).
+  function progressAlong(direction: ToastSwipeDirection): number {
+    switch (direction) {
+      case "right":
+        return swipeOffsetX.value;
+      case "left":
+        return -swipeOffsetX.value;
+      case "down":
+        return swipeOffsetY.value;
+      case "up":
+        return -swipeOffsetY.value;
+    }
+  }
+
+  function extentFor(direction: ToastSwipeDirection): number {
+    const size = isHorizontalDirection(direction)
+      ? toastWidth.value
+      : toastHeight.value;
+    return size > 0 ? size : 1;
+  }
+
   function handlePointerDown(event: PointerEvent) {
     if (!shouldStart(event)) {
       return;
@@ -1165,7 +1244,9 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
     startY.value = event.clientY;
 
     const element = event.currentTarget as HTMLElement | null;
-    toastWidth.value = element?.getBoundingClientRect().width ?? 0;
+    const rect = element?.getBoundingClientRect();
+    toastWidth.value = rect?.width ?? 0;
+    toastHeight.value = rect?.height ?? 0;
 
     if (element?.setPointerCapture) {
       try {
@@ -1184,29 +1265,48 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
     const absX = Math.abs(deltaX);
     const absY = Math.abs(deltaY);
 
-    if (!axisLocked.value) {
+    if (!lockedDirection.value) {
       if (absX < SWIPE_START_DISTANCE && absY < SWIPE_START_DISTANCE) {
         return;
       }
 
-      if (deltaX <= 0 || absY > absX) {
+      let direction: ToastSwipeDirection;
+      if (absX >= absY) {
+        direction = deltaX > 0 ? "right" : "left";
+      } else {
+        direction = deltaY > 0 ? "down" : "up";
+      }
+
+      if (!directions.value.has(direction)) {
         blockedByDirection.value = true;
         restorePosition();
         return;
       }
 
-      axisLocked.value = true;
+      lockedDirection.value = direction;
     }
 
     event.preventDefault();
     isDragging.value = true;
     hasMoved.value = true;
 
-    const nextOffset = Math.max(0, deltaX);
-    const width = toastWidth.value > 0 ? toastWidth.value : 1;
-    const progress = Math.min(nextOffset / width, 1);
+    // Follow the pointer along the locked axis only, never back past the
+    // start position.
+    const direction = lockedDirection.value;
+    if (isHorizontalDirection(direction)) {
+      swipeOffsetX.value =
+        direction === "right" ? Math.max(0, deltaX) : Math.min(0, deltaX);
+      swipeOffsetY.value = 0;
+    } else {
+      swipeOffsetY.value =
+        direction === "down" ? Math.max(0, deltaY) : Math.min(0, deltaY);
+      swipeOffsetX.value = 0;
+    }
 
-    swipeOffsetX.value = nextOffset;
+    const progress = Math.min(
+      progressAlong(direction) / extentFor(direction),
+      1,
+    );
     swipeOpacity.value = Math.max(1 - progress * 0.85, 0.15);
   }
 
@@ -1217,22 +1317,30 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
 
     releaseCapture(event);
 
-    if (!axisLocked.value || blockedByDirection.value || !hasMoved.value) {
+    const direction = lockedDirection.value;
+    if (!direction || blockedByDirection.value || !hasMoved.value) {
       restorePosition();
       resetPointerState();
       return;
     }
 
-    const width = toastWidth.value > 0 ? toastWidth.value : 1;
-    const threshold = Math.max(
-      width * SWIPE_DISMISS_THRESHOLD_RATIO,
-      SWIPE_DISMISS_THRESHOLD_MIN,
-    );
+    const extent = extentFor(direction);
+    // Toasts are short vertically; cap the minimum so an upward flick of
+    // about half the toast height still dismisses.
+    const minimum = isHorizontalDirection(direction)
+      ? SWIPE_DISMISS_THRESHOLD_MIN
+      : Math.min(SWIPE_DISMISS_THRESHOLD_MIN, extent * 0.5);
+    const threshold = Math.max(extent * SWIPE_DISMISS_THRESHOLD_RATIO, minimum);
+    const travelled = progressAlong(direction);
 
-    if (swipeOffsetX.value >= threshold) {
+    if (travelled >= threshold) {
       isDragging.value = false;
       suppressClick.value = true;
-      swipeOffsetX.value = width + 24;
+      const flyOut = extent + 24;
+      swipeOffsetX.value =
+        direction === "right" ? flyOut : direction === "left" ? -flyOut : 0;
+      swipeOffsetY.value =
+        direction === "down" ? flyOut : direction === "up" ? -flyOut : 0;
       swipeOpacity.value = 0;
 
       dismissTimer = setTimeout(function () {
@@ -1240,7 +1348,7 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
         dismissTimer = null;
       }, SWIPE_DISMISS_DURATION);
     } else {
-      if (swipeOffsetX.value > SWIPE_START_DISTANCE) {
+      if (travelled > SWIPE_START_DISTANCE) {
         suppressClick.value = true;
       }
       restorePosition();
@@ -1284,6 +1392,7 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
 
   return {
     isSwipeEnabled,
+    swipeAxis,
     swipeStyle,
     handlePointerDown,
     handlePointerMove,
@@ -1452,7 +1561,9 @@ function useButtons(toast: Ref<ToastInstance>, dismiss: () => void) {
       button.onClick(context, event);
     }
 
-    if (button.dismissAfterClick) {
+    // Both flags set: the toast is already dismissed; don't emit a second
+    // dismiss (a standalone <Toast> would receive two `dismiss` events).
+    if (button.dismissAfterClick && !button.dismissOnClick) {
       dismiss();
     }
   }
@@ -1468,7 +1579,7 @@ function useButtons(toast: Ref<ToastInstance>, dismiss: () => void) {
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) {
+  if (typeof Element === "undefined" || !(target instanceof Element)) {
     return false;
   }
 
