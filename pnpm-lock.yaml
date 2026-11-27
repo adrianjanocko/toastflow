@@ -67,9 +67,6 @@ importers:
       '@giscus/vue':
         specifier: ^3.1.1
         version: 3.1.1(vue@3.5.46(typescript@5.9.3))
-      '@highlightjs/vue-plugin':
-        specifier: ^2.1.0
-        version: 2.1.0(highlight.js@11.12.0)(vue@3.5.46(typescript@5.9.3))
       '@nuxt/content':
         specifier: ^3.17.0
         version: 3.17.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(better-sqlite3@13.0.3)(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
@@ -88,6 +85,9 @@ importers:
       nuxt:
         specifier: ^4.7.0
         version: 4.7.0(szpzk2chvnzohjbccrwapfdgfy)
+      reka-ui:
+        specifier: 2.11.0
+        version: 2.11.0(vue@3.5.46(typescript@5.9.3))
       toastflow-core:
         specifier: workspace:^
         version: link:../core
@@ -822,12 +822,6 @@ packages:
   '@giscus/vue@3.1.1':
     resolution: {integrity: sha512-xgsc93MibRQ0d1glBxN1BrEREHTIf3BPYs/3R+UZHNqawFFoWBV6iJ7uVCXMqoEKZdE2c78B3aKt5gfGqo8I5A==}
     peerDependencies:
-      vue: ^3.5.46
-
-  '@highlightjs/vue-plugin@2.1.0':
-    resolution: {integrity: sha512-E+bmk4ncca+hBEYRV2a+1aIzIV0VSY/e5ArjpuSN9IO7wBJrzUE2u4ESCwrbQD7sAy+jWQjkV5qCCWgc+pu7CQ==}
-    peerDependencies:
-      highlight.js: ^11.0.1
       vue: ^3.5.46
 
   '@hono/node-server@2.1.11':
@@ -8409,11 +8403,6 @@ snapshots:
   '@giscus/vue@3.1.1(vue@3.5.46(typescript@5.9.3))':
     dependencies:
       giscus: 1.6.0
-      vue: 3.5.46(typescript@5.9.3)
-
-  '@highlightjs/vue-plugin@2.1.0(highlight.js@11.12.0)(vue@3.5.46(typescript@5.9.3))':
-    dependencies:
-      highlight.js: 11.12.0
       vue: 3.5.46(typescript@5.9.3)
 
   '@hono/node-server@2.1.11(hono@4.13.23)':

@@ -1,15 +1,136 @@
 @source "./";
 
 @theme static {
-  --font-sans: "Manrope", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    "Schibsted Grotesk", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+}
+
+/*
+ * Site design tokens — shared by the landing studio and the docs.
+ * Palette comes straight from the logo: black tile, white/blue/green bars.
+ */
+:root {
+  --site-blue: #3b82f6;
+  --site-green: #10b981;
+
+  --site-bg: #ffffff;
+  --site-surface: #f5f6f8;
+  --site-raised: #ffffff;
+  --site-text: #000000;
+  --site-muted: #5d6470;
+  --site-faint: #9aa0aa;
+  --site-line: #e2e4e8;
+  --site-line-strong: #c9ccd3;
+  --site-stage: #eceef2;
+
+  --site-radius-sm: 8px;
+  --site-radius: 12px;
+  --site-radius-lg: 20px;
+
+  /* Nuxt UI */
+  --ui-bg: var(--site-bg);
+  --ui-radius: 0.5rem;
 }
 
 .dark {
-  /* Match the landing canvas (--tf-ui-canvas-top dark) */
-  --ui-bg: #0a0f1d;
+  --site-bg: #000000;
+  --site-surface: #0d0e10;
+  --site-raised: #15171a;
+  --site-text: #ffffff;
+  --site-muted: #a0a6b0;
+  --site-faint: #6b717b;
+  --site-line: #212328;
+  --site-line-strong: #33363d;
+  --site-stage: #0a0b0d;
+
+  --ui-bg: var(--site-bg);
 }
 
 .tf-docs-shell main :is(h1, h2, h3) {
-  font-family: "Fraunces", Georgia, serif;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
+}
+
+.tf-docs-shell main h1 {
+  font-weight: 800;
+}
+
+/* Brand motif: the logo's slanted bar. */
+.site-slant {
+  clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%);
+}
+
+:focus-visible {
+  outline-color: var(--site-blue);
+}
+
+/* Dark-mode toast palette used across the site (home + docs examples).
+ * `:root.dark` outranks the library defaults declared on `:root`. */
+:root.dark {
+  --tf-toast-normal-bg-default: #111214;
+  --tf-toast-normal-border-default: #2a2c31;
+  --tf-toast-normal-text-default: #f1f1f2;
+
+  --tf-toast-loading-bg-default: hsl(39 44% 13%);
+  --tf-toast-loading-border-default: hsl(37 48% 25%);
+  --tf-toast-loading-text-default: hsl(48 98% 73%);
+
+  --tf-toast-success-bg-default: hsl(149 43% 11%);
+  --tf-toast-success-border-default: hsl(149 53% 23%);
+  --tf-toast-success-text-default: hsl(142 66% 69%);
+
+  --tf-toast-info-bg-default: hsl(214 56% 13%);
+  --tf-toast-info-border-default: hsl(214 56% 27%);
+  --tf-toast-info-text-default: hsl(213 94% 76%);
+
+  --tf-toast-warning-bg-default: hsl(35 48% 12%);
+  --tf-toast-warning-border-default: hsl(34 61% 26%);
+  --tf-toast-warning-text-default: hsl(43 96% 71%);
+
+  --tf-toast-error-bg-default: hsl(356 43% 12%);
+  --tf-toast-error-border-default: hsl(356 48% 24%);
+  --tf-toast-error-text-default: hsl(350 89% 77%);
+}
+
+/* Tailwind v4 resets buttons to the default cursor; clickable UI should not. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+/* One minimal scrollbar everywhere: thin thumb in the text color on a grey
+   track. WebKit/Blink get exact sizing; Firefox gets the standard props. */
+:root {
+  --site-scroll-thumb: color-mix(in srgb, var(--site-text) 70%, transparent);
+  --site-scroll-track: var(--site-line);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: var(--site-scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--site-scroll-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--site-text);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--site-scroll-thumb) var(--site-scroll-track);
+  }
 }

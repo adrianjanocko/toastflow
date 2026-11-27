@@ -1,52 +1,24 @@
 <script setup lang="ts">
 // "Ask AI" entry point with an AI gradient so the assistant is discoverable.
-// `toggle` (docs header) opens/closes the panel in place; `link` (playground)
-// opens it and navigates to the docs, where the shared assistant state renders
-// the panel already open.
-const props = withDefaults(
-  defineProps<{
-    mode?: "toggle" | "link";
-    to?: string;
-  }>(),
-  {
-    mode: "toggle",
-    to: "/docs/global/overview",
-  },
-);
-
-const { isEnabled, isStudioExpanded, toggle, open } = useAssistant();
+// The assistant panel is part of the shared shell, so it opens in place on
+// every page.
+const { isEnabled, isStudioExpanded, toggle } = useAssistant();
 const appConfig = useAppConfig();
 const icon = computed(function () {
   return appConfig.assistant?.icons?.trigger || "i-custom-ai";
 });
-
-const label = "Ask AI";
-const tooltip = computed(function () {
-  return props.mode === "link"
-    ? "Ask the AI assistant in the docs"
-    : "Ask the AI assistant";
-});
-
-async function onClick() {
-  if (props.mode === "toggle") {
-    toggle();
-    return;
-  }
-  open();
-  await navigateTo(props.to);
-}
 </script>
 
 <template>
-  <UTooltip v-if="isEnabled && !isStudioExpanded" :text="tooltip">
+  <UTooltip v-if="isEnabled && !isStudioExpanded" text="Ask the AI assistant">
     <button
       type="button"
       class="tf-ask-ai"
-      :aria-label="tooltip"
-      @click="onClick"
+      aria-label="Ask the AI assistant"
+      @click="toggle()"
     >
       <UIcon :name="icon" class="tf-ask-ai__icon size-4" />
-      <span class="tf-ask-ai__label">{{ label }}</span>
+      <span class="tf-ask-ai__label">Ask AI</span>
     </button>
   </UTooltip>
 </template>
@@ -61,10 +33,10 @@ async function onClick() {
   );
   position: relative;
   display: inline-flex;
-  height: 2rem;
+  height: 1.875rem;
   align-items: center;
   gap: 0.375rem;
-  border-radius: 9999px;
+  border-radius: var(--site-radius-sm);
   padding: 0 0.75rem;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -110,6 +82,15 @@ async function onClick() {
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
+}
+
+@media (max-width: 639px) {
+  .tf-ask-ai {
+    padding: 0 0.5rem;
+  }
+  .tf-ask-ai__label {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -167,7 +167,7 @@ useSeoMeta({
   twitterDescription: () => seoDescription.value,
   twitterImage: () => seoImage.value,
   twitterImageAlt: () => seoImageAlt.value,
-  themeColor: "#0ea5e9",
+  themeColor: "#000000",
 });
 
 if (isEnabled.value) {
@@ -231,15 +231,14 @@ const { subNavigationMode } = useSubNavigation(navigation);
           },
         ]"
       >
-        <AppHeader v-if="isDocsRoute && $route.meta.header !== false" />
+        <AppHeader v-if="$route.meta.header !== false" />
         <NuxtLayout>
           <NuxtPage />
         </NuxtLayout>
-        <AppFooter v-if="isDocsRoute && $route.meta.footer !== false" />
+        <AppFooter v-if="$route.meta.footer !== false" />
 
         <ClientOnly>
           <LazyUContentSearch
-            v-if="isDocsRoute"
             :files="files"
             :navigation="navigation"
             :color-mode="!forcedColorMode"
@@ -250,12 +249,12 @@ const { subNavigationMode } = useSubNavigation(navigation);
         </ClientOnly>
       </div>
 
-      <ClientOnly v-if="isDocsRoute && isAssistantEnabled">
+      <ClientOnly v-if="isAssistantEnabled">
         <LazyAssistantPanel />
       </ClientOnly>
     </div>
 
-    <ToastContainer v-if="isDocsRoute" />
+    <ToastContainer />
   </UApp>
 </template>
 

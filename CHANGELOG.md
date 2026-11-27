@@ -3,6 +3,15 @@
 All notable changes to the Toastflow packages are documented here. Versions are
 listed per package; dates are release dates.
 
+## Unreleased — site redesign
+
+### Docs & site
+
+- New home page studio: options collapsed into sections with one-line summaries (a shared link opens the sections it changed), a composer with looks, a live preview that moves to the chosen position and opens inline editors for its card, icon, title, text and close button, tinted type buttons that show a toast on click, and a Vue/Nuxt code panel with events. Six ready-made looks copy as plain `css` objects.
+- One design system for the home page and the docs: Schibsted Grotesk + JetBrains Mono, logo palette, Tabler icons everywhere, own components built on Reka UI.
+- The docs header, search and AI assistant are shared with the home page.
+- Toast styles are server-rendered (no unstyled flash before hydration); code highlighting is server-rendered too.
+
 ## 1.4.0-beta.1 — beta: toastflow-core 1.4.0-beta.1 · vue-toastflow 1.4.0-beta.1 · nuxt-toastflow 1.1.1-beta.1
 
 ### toastflow-core

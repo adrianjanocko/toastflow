@@ -257,6 +257,7 @@ function dropDevOnlyRootPrerender(nitroConfig: {
 export default defineNuxtConfig({
   extends: ["docus"],
   modules: ["@nuxtjs/sitemap"],
+  css: ["vue-toastflow/styles.css"],
   // In `nuxt dev` the REPL loads the local workspace builds (see
   // ToastflowRepl.vue) so unpublished features are testable; production
   // stays on the pinned CDN versions.
@@ -297,11 +298,11 @@ export default defineNuxtConfig({
   fonts: {
     families: [
       {
-        name: "Manrope",
+        name: "Schibsted Grotesk",
         provider: "google",
         weights: [400, 500, 600, 700, 800],
       },
-      { name: "Fraunces", provider: "google", weights: [600, 700] },
+      { name: "JetBrains Mono", provider: "google", weights: [400, 500] },
     ],
   },
   vite: {
@@ -316,8 +317,7 @@ export default defineNuxtConfig({
     },
     optimizeDeps: {
       include: [
-        "@highlightjs/vue-plugin",
-        "highlight.js/lib/common",
+        "highlight.js/lib/core",
         "remark-emoji",
         "remark-mdc",
         "vue-snowfall",

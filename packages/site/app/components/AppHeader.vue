@@ -10,7 +10,7 @@ const links = computed(() =>
   appConfig.github && appConfig.github.url
     ? [
         {
-          icon: "i-simple-icons-github",
+          icon: "i-tabler-brand-github",
           to: appConfig.github.url,
           target: "_blank",
           "aria-label": "GitHub",
@@ -21,7 +21,7 @@ const links = computed(() =>
 
 const isDark = computed(() => colorMode.value === "dark");
 const colorModeIcon = computed(() =>
-  isDark.value ? "i-lucide-sun" : "i-lucide-moon",
+  isDark.value ? "i-tabler-sun" : "i-tabler-moon",
 );
 const colorModeLabel = computed(() =>
   isDark.value ? "Switch to light mode" : "Switch to dark mode",
