@@ -3,7 +3,7 @@
 All notable changes to the Toastflow packages are documented here. Versions are
 listed per package; dates are release dates.
 
-## Unreleased
+## 1.4.0-beta.1 — beta: toastflow-core 1.4.0-beta.1 · vue-toastflow 1.4.0-beta.1 · nuxt-toastflow 1.1.1-beta.1
 
 ### toastflow-core
 
