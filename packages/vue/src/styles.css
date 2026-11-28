@@ -411,6 +411,19 @@
   box-sizing: border-box;
 }
 
+/* Toasts narrower than the stack hug the stack's anchored side. */
+.tf-toast-stack-inner[data-position$="-left"] {
+  align-items: flex-start;
+}
+
+.tf-toast-stack-inner[data-position$="-center"] {
+  align-items: center;
+}
+
+.tf-toast-stack-inner[data-position$="-right"] {
+  align-items: flex-end;
+}
+
 .tf-toast-stack-inner--scroll {
   max-height: 100%;
   overflow-y: auto;
@@ -700,6 +713,7 @@
   padding: var(--tf-toast-padding);
   border-radius: var(--tf-toast-border-radius);
   background-color: var(--_tf-resolved-bg);
+  background-image: var(--tf-toast-bg-image, none);
   color: var(--_tf-resolved-color);
   border: var(--tf-toast-border-width) solid var(--_tf-resolved-border);
   font-family: var(--tf-toast-font-family), sans-serif;
@@ -832,6 +846,22 @@
 .tf-toast-icon-svg {
   width: var(--tf-toast-icon-size);
   height: var(--tf-toast-icon-size);
+}
+
+/* A string `icon` (emoji, text or inline svg) in the same box as the
+   built-in svg icons. */
+.tf-toast-icon-html {
+  display: grid;
+  width: var(--tf-toast-icon-size);
+  height: var(--tf-toast-icon-size);
+  place-items: center;
+  font-size: calc(var(--tf-toast-icon-size) * 0.8);
+  line-height: 1;
+}
+
+.tf-toast-icon-html > svg {
+  width: 100%;
+  height: 100%;
 }
 
 .tf-toast-icon--loading .tf-toast-icon-svg {

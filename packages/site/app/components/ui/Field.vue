@@ -13,6 +13,13 @@ defineProps<{
 
 const model = defineModel<string | number>();
 const id = useId();
+
+// The native picker only accepts #rrggbb.
+function toHex(value: unknown) {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
+    ? value
+    : "#3b82f6";
+}
 </script>
 
 <template>
@@ -22,13 +29,20 @@ const id = useId();
       <UiHint v-if="hint" :text="hint" />
     </Label>
     <div v-if="input === 'color'" class="ui-field__color">
-      <input
-        :value="model || '#3b82f6'"
-        type="color"
+      <!-- Own swatch: shows any CSS color (not only hex); the native picker
+           sits invisibly on top of it. -->
+      <span
         class="ui-field__swatch"
-        :aria-label="`${label} picker`"
-        @input="model = ($event.target as HTMLInputElement).value"
-      />
+        :data-empty="!model || undefined"
+        :style="model ? { '--swatch': String(model) } : undefined"
+      >
+        <input
+          :value="toHex(model)"
+          type="color"
+          :aria-label="`${label} picker`"
+          @input="model = ($event.target as HTMLInputElement).value"
+        />
+      </span>
       <input
         :id="id"
         v-model="model"
@@ -69,6 +83,7 @@ const id = useId();
 
 .ui-field__label {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 0.3rem;
   font-size: 0.8125rem;
@@ -115,13 +130,40 @@ textarea.ui-input {
 }
 
 .ui-field__swatch {
+  position: relative;
   width: 2rem;
   height: 2rem;
   flex-shrink: 0;
-  padding: 2px;
-  border: 1px solid var(--site-line);
+  border: 1px solid var(--site-line-strong);
   border-radius: var(--site-radius-sm);
-  background: var(--site-raised);
+  background: var(--swatch);
+  overflow: hidden;
+}
+
+/* Not set: a light checkerboard instead of a fake color. */
+.ui-field__swatch[data-empty] {
+  background:
+    conic-gradient(
+        var(--site-line) 25%,
+        transparent 0 50%,
+        var(--site-line) 0 75%,
+        transparent 0
+      )
+      0 0 / 10px 10px,
+    var(--site-raised);
+}
+
+.ui-field__swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
   cursor: pointer;
+}
+
+.ui-field__swatch:focus-within {
+  outline: 2px solid var(--site-blue);
+  outline-offset: 2px;
 }
 </style>

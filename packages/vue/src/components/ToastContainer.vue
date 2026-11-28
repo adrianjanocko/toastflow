@@ -413,8 +413,8 @@ function refreshTransitionDurations() {
 interface CachedPosition {
   layoutTop: number;
   height: number;
+  width: number;
   parentHeight: number;
-  parentWidth: number;
   viewportTop: number;
   viewportLeft: number;
 }
@@ -430,8 +430,8 @@ function measurePosition(el: HTMLElement, parent: HTMLElement): CachedPosition {
   return {
     layoutTop: el.offsetTop,
     height: el.offsetHeight,
+    width: el.offsetWidth,
     parentHeight: parent.clientHeight,
-    parentWidth: parent.clientWidth,
     viewportTop: rect.top,
     viewportLeft: rect.left,
   };
@@ -681,17 +681,20 @@ function beforeLeave(el: Element) {
     (position.startsWith("bottom-") ||
       parent.classList.contains("tf-toast-stack-inner--bottom"));
 
-  const { layoutTop: top, height, parentHeight, parentWidth } = cached;
+  const { layoutTop: top, height, width, parentHeight, viewportLeft } = cached;
 
   // Pin at the layout position (one slot past the visible window when the
   // removal follows an eviction insert) and keep any in-flight move
   // transition running: the leaving toast glides out past the stack edge
   // instead of freezing under the neighbour that shifts into its place.
+  // Keep the toast's own width and on-screen x position: a new toast with a
+  // different `width` resizes the stack, and pinning to the stack width
+  // made the leaving toast jump to it for a frame.
   element.style.position = "absolute";
   element.style.zIndex = "0";
-  element.style.width = `${parentWidth}px`;
-  element.style.left = "0";
-  element.style.right = "0";
+  element.style.width = `${width}px`;
+  element.style.left = `${viewportLeft - parent.getBoundingClientRect().left}px`;
+  element.style.right = "auto";
 
   if (isBottom) {
     const bottom = parentHeight - (top + height);
@@ -772,9 +775,18 @@ watch(
         }
       }
       if (newest) {
+        // Width: wide enough for every toast in the stack. Using only the
+        // newest toast's width squeezed wider toasts and made them jump
+        // when the newest one left.
+        const widths = [
+          ...new Set(byPos[position].map((toast) => toast.width)),
+        ].filter(Boolean);
+        const width =
+          widths.length > 1 ? `max(${widths.join(", ")})` : newest.width;
         next[position] = {
           ...baseConfig,
           ...newest,
+          width,
           position,
           animation: {
             ...baseConfig.animation,

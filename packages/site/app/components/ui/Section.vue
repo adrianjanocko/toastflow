@@ -1,18 +1,28 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import {
   AccordionContent,
   AccordionHeader,
   AccordionItem,
   AccordionTrigger,
+  TooltipContent,
+  TooltipPortal,
+  TooltipRoot,
+  TooltipTrigger,
 } from "reka-ui";
 
-defineProps<{
+const props = defineProps<{
   value: string;
   title: string;
   icon: string;
   /** Short state summary shown while the section is collapsed. */
   summary?: string;
 }>();
+
+// The summary is cut off in the narrow panel; the tooltip lists it in full.
+const summaryItems = computed(() =>
+  (props.summary ?? "").split(", ").filter(Boolean),
+);
 </script>
 
 <template>
@@ -21,7 +31,18 @@ defineProps<{
       <AccordionTrigger class="ui-section__trigger">
         <UIcon :name="icon" class="ui-section__icon" />
         <span class="ui-section__title">{{ title }}</span>
-        <span v-if="summary" class="ui-section__summary">{{ summary }}</span>
+        <TooltipRoot v-if="summary" :delay-duration="300">
+          <TooltipTrigger as-child>
+            <span class="ui-section__summary">{{ summary }}</span>
+          </TooltipTrigger>
+          <TooltipPortal>
+            <TooltipContent side="right" :side-offset="12" class="ui-tooltip">
+              <ul class="ui-section__summary-list">
+                <li v-for="item in summaryItems" :key="item">{{ item }}</li>
+              </ul>
+            </TooltipContent>
+          </TooltipPortal>
+        </TooltipRoot>
         <UIcon name="i-tabler-chevron-down" class="ui-section__chevron" />
       </AccordionTrigger>
     </AccordionHeader>
@@ -60,6 +81,7 @@ defineProps<{
 .ui-section__icon {
   width: 1.125rem;
   height: 1.125rem;
+  flex-shrink: 0;
   color: var(--site-muted);
 }
 
@@ -81,6 +103,17 @@ defineProps<{
 
 .ui-section__trigger[data-state="open"] .ui-section__summary {
   visibility: hidden;
+}
+
+.ui-section__summary-list {
+  display: grid;
+  gap: 0.125rem;
+  padding-left: 1rem;
+  list-style: disc;
+}
+
+.ui-section__summary-list li::marker {
+  color: color-mix(in srgb, currentColor 50%, transparent);
 }
 
 .ui-section__chevron {

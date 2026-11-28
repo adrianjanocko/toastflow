@@ -5,6 +5,18 @@ listed per package; dates are release dates.
 
 ## Unreleased — site redesign
 
+### toastflow-core
+
+- New `icon` option (global or per toast): replaces the type icon, including the loading spinner. A string renders as HTML (an emoji, text or an inline SVG, through `sanitizer`); renderers may accept components. New `ToastIcon` type.
+- A button `label` may be a renderer component as well as text.
+- New `css.bgImage` key (`--tf-toast-bg-image`) for gradients layered over `bg`.
+
+### vue-toastflow
+
+- Renders `icon` (string as sanitized markup, or a Vue component) and component button labels; components are kept raw.
+- Toasts with different `width` in one stack: the stack is as wide as its widest toast (it used the newest toast's width and squeezed wider ones), and narrower toasts align to the stack's side.
+- A leaving toast keeps its own width and screen position instead of jumping to the stack width for a frame.
+
 ### Docs & site
 
 - New home page studio: options collapsed into sections with one-line summaries (a shared link opens the sections it changed), a composer with looks, a live preview that moves to the chosen position and opens inline editors for its card, icon, title, text and close button, tinted type buttons that show a toast on click, and a Vue/Nuxt code panel with events. Six ready-made looks copy as plain `css` objects.

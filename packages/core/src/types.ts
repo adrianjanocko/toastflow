@@ -37,6 +37,13 @@ export type ToastSwipeDirection = "left" | "right" | "up" | "down";
 /**
  * Semantic type that controls the toast's appearance.
  */
+/**
+ * A custom toast icon: a string renders as HTML (an emoji, text or an inline
+ * `<svg>`, through `sanitizer` when configured); renderers may also accept
+ * their own components (vue-toastflow: a Vue component, passed through markRaw).
+ */
+export type ToastIcon = string | object;
+
 export type ToastType =
   "loading" | "default" | "success" | "error" | "info" | "warning" | "custom";
 /**
@@ -111,7 +118,8 @@ export type ToastButtonsLayout = "row" | "column";
 
 /**
  * Single action button rendered inside a toast.
- * Use `label` for plain text or `html`.
+ * Use `label` for plain text or a renderer component (vue-toastflow: a Vue
+ * component, passed through markRaw), or `html` for markup.
  */
 export type ToastButton = ToastButtonText | ToastButtonHtml;
 
@@ -143,7 +151,8 @@ interface ToastButtonBase {
 }
 
 export interface ToastButtonText extends ToastButtonBase {
-  label: string;
+  /** Plain text, or a renderer component. */
+  label: string | object;
   html?: never;
 }
 
@@ -273,6 +282,13 @@ export interface ToastConfig {
    */
   showIcon: boolean;
   /**
+   * Replaces the type icon (including the loading spinner). A string renders
+   * as HTML through `sanitizer` (an emoji, text or an inline `<svg>`); a
+   * renderer component works too. `showIcon: false` still hides it.
+   * (Default: the icon of the toast type)
+   */
+  icon?: ToastIcon;
+  /**
    * Allow closing a toast by clicking anywhere on it. (Default: false)
    */
   closeOnClick: boolean;
@@ -364,6 +380,12 @@ export interface ToastCSSOverrides {
 
   /** `--tf-toast-bg` */
   bg?: string;
+  /**
+   * Layered over `bg`, e.g. a `linear-gradient(...)`. `bg` stays the solid
+   * color the close button, action buttons and timestamp default to.
+   * `--tf-toast-bg-image`
+   */
+  bgImage?: string;
   /**
    * `--tf-toast-color` — also cascades to `titleColor` and `descriptionColor`
    * when those are not explicitly set, because accent classes pin them to

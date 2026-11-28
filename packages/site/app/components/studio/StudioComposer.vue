@@ -13,6 +13,7 @@ const TYPES: { value: ToastType; label: string; icon: string }[] = [
   { value: "warning", label: "Warning", icon: "i-tabler-alert-triangle" },
   { value: "info", label: "Info", icon: "i-tabler-info-circle" },
   { value: "loading", label: "Loading", icon: "i-tabler-loader-2" },
+  { value: "default", label: "Default", icon: "i-tabler-message" },
   { value: "custom", label: "Custom", icon: "i-tabler-bell" },
 ];
 
@@ -34,6 +35,8 @@ function lookChip(look: ToastLook) {
 <template>
   <section class="composer" aria-labelledby="composer-title">
     <h2 id="composer-title" class="sr-only">Compose a toast</h2>
+
+    <StudioDescribe />
 
     <RadioGroupRoot
       v-model="state.look"
@@ -75,6 +78,9 @@ function lookChip(look: ToastLook) {
     </div>
 
     <div class="composer__actions">
+      <UiButton size="sm" icon="i-tabler-player-play" @click="pg.replay()">
+        {{ pg.currentFlow.value ? "Replay flow" : "Show again" }}
+      </UiButton>
       <UiButton size="sm" icon="i-tabler-stack-push" @click="pg.pushBurst()">
         Show 5
       </UiButton>
@@ -102,7 +108,7 @@ function lookChip(look: ToastLook) {
         {{ pg.queuePaused.value ? "Resume queue" : "Pause queue" }}
       </UiButton>
       <p class="composer__keys" aria-label="Keyboard shortcuts">
-        <span><kbd>T</kbd> show</span>
+        <span><kbd>T</kbd> show again</span>
         <span><kbd>U</kbd> update</span>
         <span><kbd>D</kbd> dismiss all</span>
         <span><kbd>R</kbd> reset</span>
@@ -201,7 +207,7 @@ function lookChip(look: ToastLook) {
 /* Type buttons carry a light tint of their toast color. */
 .composer__types {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.375rem;
   padding: 0.75rem;
   border-top: 1px solid var(--site-line);

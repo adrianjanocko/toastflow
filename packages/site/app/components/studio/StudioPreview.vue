@@ -9,12 +9,13 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
-import { Toast } from "vue-toastflow";
+import { Toast, ToastContainer } from "vue-toastflow";
 import type { ToastAlignment } from "vue-toastflow";
 import type { ToastPosition, ToastType } from "toastflow-core";
 import { POSITIONS } from "~/composables/usePlayground";
 
-type Part = "card" | "icon" | "title" | "description" | "close";
+type Part =
+  "card" | "icon" | "title" | "description" | "close" | "buttons" | "timestamp";
 type Hotspot = {
   part: Part;
   label: string;
@@ -30,7 +31,20 @@ const PARTS: { part: Part; selector: string; label: string }[] = [
   { part: "title", selector: ".tf-toast-title", label: "Title" },
   { part: "description", selector: ".tf-toast-description", label: "Text" },
   { part: "close", selector: ".tf-toast-close", label: "Close button" },
+  { part: "buttons", selector: ".tf-toast-actions", label: "Buttons" },
+  { part: "timestamp", selector: ".tf-toast-created-at", label: "Timestamp" },
 ];
+
+const BUTTON_LAYOUTS = [
+  { value: "row", label: "Row" },
+  { value: "column", label: "Column" },
+] as const;
+
+const CREATED_AT = [
+  { value: "locale", label: "Default" },
+  { value: "time", label: "Time" },
+  { value: "datetime", label: "Date" },
+] as const;
 
 const ALIGNMENTS: { value: ToastAlignment; label: string; icon: string }[] = [
   { value: "left", label: "Left", icon: "i-tabler-align-left" },
@@ -43,6 +57,7 @@ const TYPES: { value: ToastType; label: string; icon: string }[] = [
   { value: "warning", label: "Warning", icon: "i-tabler-alert-triangle" },
   { value: "info", label: "Info", icon: "i-tabler-info-circle" },
   { value: "loading", label: "Loading", icon: "i-tabler-loader-2" },
+  { value: "default", label: "Default", icon: "i-tabler-message" },
   { value: "custom", label: "Custom", icon: "i-tabler-bell" },
 ];
 
@@ -130,12 +145,23 @@ watch(
       />
     </RadioGroupRoot>
 
-    <p class="preview__hint">
+    <!-- A second, named container scoped to this frame: `contain: layout`
+         makes the frame the box its fixed-position root fills. -->
+    <div class="preview__panel" aria-label="Panel container">
+      <ToastContainer id="panel" />
+    </div>
+
+    <p v-if="state.containerId === 'panel'" class="preview__hint">
+      <UIcon name="i-tabler-layout-board" class="size-4" />
+      Toasts now render in this panel (containerId: panel)
+    </p>
+    <p v-else class="preview__hint">
       <UIcon name="i-tabler-hand-click" class="size-4" />
       Click any part of the toast to change it
     </p>
 
     <div
+      v-show="state.containerId !== 'panel'"
       ref="holder"
       class="preview__holder"
       :style="{ '--preview-width': state.width }"
@@ -174,14 +200,8 @@ watch(
               </UiField>
               <UiSwitch v-model="state.showIcon" label="Icon" />
               <UiSwitch v-model="state.closeButton" label="Close button" />
-              <div class="preview__popover-row">
-                <UiField
-                  v-model="state.accentColor"
-                  label="Accent"
-                  input="color"
-                />
-                <UiField v-model="state.bg" label="Background" input="color" />
-              </div>
+              <UiSwitch v-model="state.showCreatedAt" label="Timestamp" />
+              <StudioCssFields group="card" />
             </template>
 
             <template v-else-if="spot.part === 'icon'">
@@ -194,6 +214,14 @@ watch(
                 />
               </UiField>
               <UiSwitch v-model="state.showIcon" label="Show icon" />
+              <UiField
+                v-if="state.showIcon"
+                v-model="state.icon"
+                label="Custom icon"
+                input="text"
+                placeholder="e.g. 🎄"
+              />
+              <StudioCssFields group="icon" />
             </template>
 
             <template v-else-if="spot.part === 'title'">
@@ -207,6 +235,7 @@ watch(
                 v-model="state.fallbackTitle"
                 label="Default title when empty"
               />
+              <StudioCssFields group="title" />
             </template>
 
             <template v-else-if="spot.part === 'description'">
@@ -225,6 +254,48 @@ watch(
                 v-model="state.fallbackDescription"
                 label="Default text when empty"
               />
+              <UiSwitch v-model="state.supportHtml" label="Render HTML" />
+              <StudioCssFields group="description" />
+            </template>
+
+            <template v-else-if="spot.part === 'buttons'">
+              <UiField label="Direction">
+                <UiSegmented
+                  v-model="state.buttonsLayout"
+                  :options="BUTTON_LAYOUTS"
+                  label="Direction"
+                />
+              </UiField>
+              <div class="preview__popover-row">
+                <UiField
+                  v-model="state.buttonsGap"
+                  label="Gap"
+                  input="text"
+                  placeholder="5px"
+                />
+                <UiField
+                  v-model="state.buttonsContentGap"
+                  label="Gap to text"
+                  input="text"
+                  placeholder="5px"
+                />
+              </div>
+              <StudioCssFields group="buttons" />
+              <p class="preview__popover-note">
+                Labels and actions live in Options, under Buttons.
+              </p>
+            </template>
+
+            <template v-else-if="spot.part === 'timestamp'">
+              <UiField label="Format">
+                <UiSegmented
+                  v-model="state.createdAtFormat"
+                  :options="CREATED_AT"
+                  label="Format"
+                />
+              </UiField>
+              <UiSwitch v-model="state.showCreatedAt" label="Show timestamp" />
+              <StudioCssFields group="timestamp" />
             </template>
 
             <template v-else>
@@ -234,6 +305,7 @@ watch(
                 v-model="state.swipeToDismiss"
                 label="Swipe to dismiss"
               />
+              <StudioCssFields group="close" />
             </template>
 
             <PopoverArrow
@@ -331,6 +403,14 @@ watch(
 }
 
 /* The hint sits on the side of the frame the toast is not on. */
+.preview__panel {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  contain: layout paint;
+  pointer-events: none;
+}
+
 .preview__hint {
   position: absolute;
   bottom: 2.25rem;
@@ -453,7 +533,9 @@ watch(
 .preview__popover {
   z-index: 60;
   display: grid;
-  width: 17rem;
+  width: 19rem;
+  max-height: min(32rem, var(--reka-popover-content-available-height));
+  overflow-y: auto;
   gap: 0.75rem;
   padding: 0.875rem;
   border: 1px solid var(--site-line);
@@ -461,6 +543,11 @@ watch(
   background: var(--site-raised);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
   color: var(--site-text);
+}
+
+.preview__popover-note {
+  font-size: 0.75rem;
+  color: var(--site-muted);
 }
 
 .preview__popover-row {

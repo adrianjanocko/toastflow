@@ -33,6 +33,52 @@ import {
 } from "toastflow-core";
 import type { PlaygroundButton } from "~/types/playground-types";
 import { DEFAULT_LOOK_ID, findLook, TOAST_LOOKS } from "~/data/looks";
+import { CSS_FIELD_KEYS, isSafeCssValue } from "~/data/css-fields";
+
+export type CreatedAtFormat = "locale" | "time" | "datetime";
+
+// Timestamp presets; the source is what the snippet prints.
+export const CREATED_AT_FORMATS: Record<
+  Exclude<CreatedAtFormat, "locale">,
+  { source: string; format: (createdAt: number) => string }
+> = {
+  time: {
+    source:
+      "(createdAt) => new Date(createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })",
+    format: (createdAt) =>
+      new Date(createdAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+  },
+  datetime: {
+    source:
+      "(createdAt) => new Date(createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })",
+    format: (createdAt) =>
+      new Date(createdAt).toLocaleString([], {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+  },
+};
+const CUSTOM_BRAND_CSS: ToastCSSOverrides = {
+  bg: "#f5f3ff",
+  borderColor: "#ddd6fe",
+  titleColor: "#4c1d95",
+  descriptionColor: "#6d28d9",
+  iconColor: "#7c3aed",
+  progressBarBg: "#7c3aed",
+  progressBg: "#ede9fe",
+  closeBg: "#f5f3ff",
+  closeColor: "#6d28d9",
+  closeBorderColor: "#ddd6fe",
+};
+
+const VALID_CREATED_AT_FORMATS = new Set<string>([
+  "locale",
+  "time",
+  "datetime",
+]);
 
 export type EventLogEntry = {
   id: string;
@@ -119,6 +165,8 @@ export function defaultTitleForType(t: ToastType): string {
       return "Heads up";
     case "custom":
       return "Custom toast";
+    case "default":
+      return "Notification";
     default:
       return "Information";
   }
@@ -136,6 +184,8 @@ export function defaultDescriptionForType(t: ToastType): string {
       return "Please double-check your input.";
     case "custom":
       return "Style it with a theme or CSS overrides.";
+    case "default":
+      return "A neutral message without a status.";
     default:
       return "This is just an informational toast.";
   }
@@ -194,7 +244,7 @@ function formatValue(value: unknown): string {
     return String(value);
   }
   if (Array.isArray(value)) {
-    return JSON.stringify(value);
+    return `[${value.map(formatValue).join(", ")}]`;
   }
   if (typeof value === "object" && value !== null) {
     return JSON.stringify(value, null, 2);
@@ -235,9 +285,9 @@ function createPlayground() {
     showIcon: config.showIcon,
     closeOnClick: config.closeOnClick,
     swipeToDismiss: config.swipeToDismiss,
-    swipeDirection: (typeof config.swipeDirection === "string"
+    swipeDirection: (Array.isArray(config.swipeDirection)
       ? config.swipeDirection
-      : "right") as ToastSwipeDirection,
+      : [config.swipeDirection]) as ToastSwipeDirection[],
     supportHtml: config.supportHtml,
     showCreatedAt: config.showCreatedAt,
   };
@@ -250,8 +300,13 @@ function createPlayground() {
       look: DEFAULT_LOOK_ID,
 
       theme: "",
-      accentColor: "",
-      bg: "",
+      // Text icon (e.g. an emoji) instead of the type icon; "" = type icon.
+      icon: "",
+      // "" = the default container; "panel" = the one inside the preview.
+      containerId: "window" as "window" | "panel",
+      // Any key of the public `css` option, applied on top of the look.
+      css: {} as Record<string, string>,
+      createdAtFormat: "locale" as CreatedAtFormat,
 
       simulateFailure: false,
 
@@ -290,6 +345,7 @@ function createPlayground() {
   let resetArmTimer: ReturnType<typeof setTimeout> | undefined;
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   let unsubscribeFromStore: (() => void) | undefined;
+  let unsubscribeFromEvents: (() => void) | undefined;
 
   function flashNotice(message: string) {
     notice.value = message;
@@ -383,11 +439,17 @@ function createPlayground() {
   // Look first (it can depend on the type), then the color fields on top.
   function cssFor(type: ToastType): ToastCSSOverrides | undefined {
     const overrides: ToastCSSOverrides = { ...activeLook.value.css(type) };
-    if (state.accentColor.trim()) {
-      overrides.accentColor = state.accentColor.trim();
+    // "custom" has no colors of its own; with nothing else set, show what it
+    // is for with a brand palette (it lands in the code like any css).
+    const hasOwnCss = Object.values(state.css).some((value) => value.trim());
+    if (type === "custom" && state.look === DEFAULT_LOOK_ID && !hasOwnCss) {
+      Object.assign(overrides, CUSTOM_BRAND_CSS);
     }
-    if (state.bg.trim()) {
-      overrides.bg = state.bg.trim();
+    const target = overrides as Record<string, string>;
+    for (const [key, value] of Object.entries(state.css)) {
+      if (value.trim()) {
+        target[key] = value.trim();
+      }
     }
     return Object.keys(overrides).length ? overrides : undefined;
   }
@@ -419,10 +481,24 @@ function createPlayground() {
       showIcon: state.showIcon,
       closeOnClick: state.closeOnClick,
       swipeToDismiss: state.swipeToDismiss,
-      swipeDirection: state.swipeDirection,
+      swipeDirection:
+        state.swipeDirection.length === 1
+          ? state.swipeDirection[0]
+          : [...state.swipeDirection],
       supportHtml: state.supportHtml,
       showCreatedAt: state.showCreatedAt,
     };
+
+    if (state.icon.trim()) {
+      options.icon = state.icon.trim();
+    }
+    if (state.containerId === "panel") {
+      options.containerId = "panel";
+    }
+    if (state.createdAtFormat !== "locale") {
+      options.createdAtFormatter =
+        CREATED_AT_FORMATS[state.createdAtFormat].format;
+    }
 
     if (state.theme.trim()) {
       options.theme = state.theme.trim();
@@ -470,16 +546,22 @@ function createPlayground() {
       }, 1500);
     });
 
+    // Snapshot now: the success/error state must keep the settings this toast
+    // was shown with, even if the playground changes while it is loading.
+    const loadingOptions = optionsFor("loading");
+    const successOptions = optionsFor("success");
+    const errorOptions = optionsFor("error");
+
     const pending = toast.loading(task, {
-      loading: { ...optionsFor("loading"), ...loadingContent },
-      success: () => ({ ...optionsFor("success"), ...successContent }),
+      loading: { ...loadingOptions, ...loadingContent },
+      success: () => ({ ...successOptions, ...successContent }),
       error(error: unknown) {
         const message =
           error instanceof Error && error.message
             ? error.message
             : errorContent.description;
         return {
-          ...optionsFor("error"),
+          ...errorOptions,
           ...errorContent,
           description: message,
         };
@@ -700,9 +782,14 @@ function createPlayground() {
     if (!parsed || typeof parsed !== "object") {
       return;
     }
-    const shared = parsed as Record<string, unknown>;
-    const target = state as unknown as Record<string, unknown>;
     sharedFromLink.value = true;
+    applyUntrusted(parsed as Record<string, unknown>);
+  }
+
+  // Applies settings from an untrusted source (a shared link, the AI
+  // describer): every key is type- and range-checked, HTML is never enabled.
+  function applyUntrusted(shared: Record<string, unknown>) {
+    const target = state as unknown as Record<string, unknown>;
 
     function str(key: keyof PlaygroundState) {
       const value = readString(shared[key]);
@@ -754,14 +841,53 @@ function createPlayground() {
     bool("showIcon");
     bool("closeOnClick");
     bool("swipeToDismiss");
-    oneOf("swipeDirection", VALID_SWIPE_DIRECTIONS);
+    // Legacy links carry one direction as a string.
+    const sharedSwipe = Array.isArray(shared.swipeDirection)
+      ? shared.swipeDirection
+      : [shared.swipeDirection];
+    const swipe = [
+      ...new Set(
+        sharedSwipe.filter(
+          (value): value is ToastSwipeDirection =>
+            typeof value === "string" &&
+            VALID_SWIPE_DIRECTIONS.has(value as ToastSwipeDirection),
+        ),
+      ),
+    ];
+    if (swipe.length) {
+      state.swipeDirection = swipe;
+    }
     // Never restore HTML rendering from a URL: shared links must not be able
     // to inject markup into the page.
     state.supportHtml = false;
     bool("showCreatedAt");
     str("theme");
-    str("accentColor");
-    str("bg");
+    oneOf("createdAtFormat", VALID_CREATED_AT_FORMATS);
+    // A short text icon only (an emoji or a symbol), never markup.
+    const sharedIcon = readString(shared.icon);
+    if (
+      sharedIcon !== undefined &&
+      sharedIcon.length <= 8 &&
+      !/[<>]/.test(sharedIcon)
+    ) {
+      state.icon = sharedIcon;
+    }
+    oneOf("containerId", new Set(["window", "panel"]));
+    // `css` object, plus the accentColor/bg keys of older links.
+    const sharedCss: Record<string, unknown> = {
+      ...(shared.css && typeof shared.css === "object"
+        ? (shared.css as Record<string, unknown>)
+        : {}),
+      ...(shared.accentColor ? { accentColor: shared.accentColor } : {}),
+      ...(shared.bg ? { bg: shared.bg } : {}),
+    };
+    const css: Record<string, string> = {};
+    for (const [key, value] of Object.entries(sharedCss)) {
+      if (CSS_FIELD_KEYS.has(key) && isSafeCssValue(value) && value.trim()) {
+        css[key] = value;
+      }
+    }
+    state.css = css;
     bool("simulateFailure");
     bool("enableButtons");
     oneOf("buttonsAlignment", VALID_BUTTONS_ALIGNMENTS);
@@ -879,25 +1005,49 @@ function createPlayground() {
     add("closeOnClick", state.closeOnClick, d.closeOnClick);
     add("swipeToDismiss", state.swipeToDismiss, d.swipeToDismiss);
     if (state.swipeToDismiss) {
-      add("swipeDirection", state.swipeDirection, d.swipeDirection);
+      const directions = state.swipeDirection;
+      const isDefaultSwipe =
+        directions.length === d.swipeDirection.length &&
+        directions.every((value) => d.swipeDirection.includes(value));
+      if (!isDefaultSwipe) {
+        add(
+          "swipeDirection",
+          directions.length === 1 ? directions[0] : [...directions],
+        );
+      }
     }
     add("supportHtml", state.supportHtml, d.supportHtml);
     add("showCreatedAt", state.showCreatedAt, d.showCreatedAt);
     add("theme", state.theme.trim());
+    if (state.showIcon) {
+      add("icon", state.icon.trim());
+    }
+    if (state.containerId === "panel") {
+      add("containerId", "panel");
+    }
+    if (state.showCreatedAt && state.createdAtFormat !== "locale") {
+      lines.push(
+        `createdAtFormatter: ${CREATED_AT_FORMATS[state.createdAtFormat].source},`,
+      );
+    }
 
     lines.push(...buildCssSnippetLines(cssType), ...buildButtonsSnippetLines());
 
     if (state.useOnMount) {
-      lines.push("onMount(ctx) { console.log('onMount', ctx); },");
+      lines.push("onMount(ctx) {", "  console.log('onMount', ctx);", "},");
     }
     if (state.useOnUnmount) {
-      lines.push("onUnmount(ctx) { console.log('onUnmount', ctx); },");
+      lines.push("onUnmount(ctx) {", "  console.log('onUnmount', ctx);", "},");
     }
     if (state.useOnClick) {
-      lines.push("onClick(ctx) { console.log('onClick', ctx); },");
+      lines.push(
+        "onClick(ctx, event) {",
+        "  console.log('onClick', ctx, event);",
+        "},",
+      );
     }
     if (state.useOnClose) {
-      lines.push("onClose(ctx) { console.log('onClose', ctx); },");
+      lines.push("onClose(ctx) {", "  console.log('onClose', ctx);", "},");
     }
     return lines;
   }
@@ -967,7 +1117,7 @@ ${stateCss("error", "      ")}    };
 `;
   }
 
-  const codeSnippet = computed(function () {
+  function buildSnippet() {
     if (state.type === "loading") {
       return buildLoadingSnippet();
     }
@@ -985,7 +1135,251 @@ toast.show({
 ${body}
 });
 `;
+  }
+
+  const codeSnippet = computed(function () {
+    const code = currentFlow.value
+      ? buildFlowSnippet(currentFlow.value)
+      : buildSnippet();
+    return state.containerId === "panel"
+      ? `// Also render <ToastContainer id="${state.containerId}" /> in your app.
+${code}`
+      : code;
   });
+
+  // "Describe your toast": the server turns text into settings, which go
+  // through the same checks as a shared link, then show a toast.
+  const isDescribing = ref(false);
+  // Sent back with the next request so a repeat comes out different.
+  let lastDescribed: Record<string, unknown> | null = null;
+
+  async function describe(prompt: string): Promise<string | null> {
+    isDescribing.value = true;
+    try {
+      const { settings } = await $fetch<{ settings: Record<string, unknown> }>(
+        "/api/describe-toast",
+        { method: "POST", body: { prompt, previous: lastDescribed } },
+      );
+      lastDescribed = settings ?? null;
+      Object.assign(state, createDefaultState());
+      applyUntrusted(settings ?? {});
+      playFlow(settings?.flow);
+      return null;
+    } catch (error) {
+      const status = (error as { statusCode?: number }).statusCode;
+      return status === 429
+        ? "Too many requests. Try again in a few minutes."
+        : "Could not build that toast. Try describing it differently.";
+    } finally {
+      isDescribing.value = false;
+    }
+  }
+
+  // An AI-described flow, normalized: every field is checked like shared
+  // state. It stays "active" (code + Replay) until the settings change.
+  type Flow =
+    | {
+        kind: "loading";
+        loadingTitle: string;
+        loadingDescription: string;
+        resultType: ToastType;
+        resultTitle: string;
+        resultDescription: string;
+      }
+    | {
+        kind: "update";
+        afterMs: number;
+        resultType: ToastType;
+        resultTitle: string;
+        resultDescription: string;
+      }
+    | { kind: "burst"; titles: string[] };
+
+  const activeFlow = ref<{ flow: Flow; snapshot: string } | null>(null);
+  const currentFlow = computed(() =>
+    activeFlow.value && activeFlow.value.snapshot === JSON.stringify(state)
+      ? activeFlow.value.flow
+      : null,
+  );
+
+  function normalizeFlow(raw: unknown): Flow | null {
+    if (!raw || typeof raw !== "object") {
+      return null;
+    }
+    const flow = raw as Record<string, unknown>;
+    const text = (value: unknown, fallback = "") =>
+      readString(value)?.slice(0, 160).trim() || fallback;
+    const resultType = VALID_TOAST_TYPES.has(flow.resultType as ToastType)
+      ? (flow.resultType as ToastType)
+      : "success";
+
+    if (flow.kind === "loading") {
+      return {
+        kind: "loading",
+        loadingTitle: text(flow.loadingTitle, "Working on it"),
+        loadingDescription: text(flow.loadingDescription),
+        resultType,
+        resultTitle: text(flow.resultTitle, "Done"),
+        resultDescription: text(flow.resultDescription),
+      };
+    }
+    if (flow.kind === "update") {
+      const ms = typeof flow.afterMs === "number" ? flow.afterMs : 2500;
+      return {
+        kind: "update",
+        afterMs: Math.round(Math.min(Math.max(ms, 1000), 6000)),
+        resultType,
+        resultTitle: text(flow.resultTitle, "Updated"),
+        resultDescription: text(flow.resultDescription),
+      };
+    }
+    if (flow.kind === "burst" && Array.isArray(flow.titles)) {
+      const titles = flow.titles
+        .map((title) => text(title))
+        .filter(Boolean)
+        .slice(0, 5);
+      return titles.length ? { kind: "burst", titles } : null;
+    }
+    return null;
+  }
+
+  function runFlow(flow: Flow | null) {
+    if (!flow) {
+      push();
+      return;
+    }
+    if (flow.kind === "loading") {
+      const loadingOptions = optionsFor("loading");
+      const resultOptions = optionsFor(flow.resultType);
+      const errorOptions = optionsFor("error");
+      const pending = toast.loading(
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+        {
+          loading: {
+            ...loadingOptions,
+            title: flow.loadingTitle,
+            description: flow.loadingDescription,
+          },
+          success: () => ({
+            ...resultOptions,
+            type: flow.resultType,
+            title: flow.resultTitle,
+            description: flow.resultDescription,
+          }),
+          // The demo promise always resolves; required by the type.
+          error: () => ({ ...errorOptions, title: "Something went wrong" }),
+        },
+      );
+      lastId.value = pending.toastId;
+      recordEvent("toast.loading", { id: pending.toastId });
+      return;
+    }
+    if (flow.kind === "update") {
+      push();
+      const id = lastId.value;
+      const resultOptions = optionsFor(flow.resultType);
+      if (id) {
+        setTimeout(() => {
+          toast.update(id, {
+            ...resultOptions,
+            type: flow.resultType,
+            title: flow.resultTitle,
+            description: flow.resultDescription,
+            duration: 4000,
+          });
+          recordEvent("toast.update", { id });
+        }, flow.afterMs);
+      }
+      return;
+    }
+    const options = optionsFor(state.type);
+    const content = getContentForType(state.type);
+    for (const title of flow.titles) {
+      lastId.value = toast.show({
+        ...options,
+        type: state.type,
+        title,
+        description: content.description,
+      });
+      recordEvent("toast.show", { id: lastId.value, title });
+    }
+  }
+
+  function playFlow(raw: unknown) {
+    const flow = normalizeFlow(raw);
+    activeFlow.value = flow ? { flow, snapshot: JSON.stringify(state) } : null;
+    runFlow(flow);
+  }
+
+  // Shows the current setup again, including a described flow.
+  function replay() {
+    runFlow(currentFlow.value);
+  }
+
+  function buildFlowSnippet(flow: Flow) {
+    const config = indentLines(buildSharedOptionLines(state.type));
+    const head = `import { toast } from 'vue-toastflow';
+
+const toastConfig = {
+${config}
+};
+`;
+    if (flow.kind === "loading") {
+      return `${head}
+toast.loading(task, {
+  loading: {
+    ...toastConfig,
+    title: ${formatValue(flow.loadingTitle)},
+    description: ${formatValue(flow.loadingDescription)},
+  },
+  success: () => ({
+    ...toastConfig,
+    type: ${formatValue(flow.resultType)},
+    title: ${formatValue(flow.resultTitle)},
+    description: ${formatValue(flow.resultDescription)},
+  }),
+  error: () => ({ ...toastConfig, title: 'Something went wrong' }),
+});
+`;
+    }
+    const content = getContentForType(state.type);
+    if (flow.kind === "update") {
+      return `${head}
+const id = toast.show({
+  ...toastConfig,
+  type: ${formatValue(state.type)},
+  title: ${formatValue(content.title)},
+  description: ${formatValue(content.description)},
+});
+
+setTimeout(() => {
+  toast.update(id, {
+    type: ${formatValue(flow.resultType)},
+    title: ${formatValue(flow.resultTitle)},
+    description: ${formatValue(flow.resultDescription)},
+    duration: 4000,
+  });
+}, ${flow.afterMs});
+`;
+    }
+    return `${head}
+for (const title of ${formatValue(flow.titles)}) {
+  toast.show({
+    ...toastConfig,
+    type: ${formatValue(state.type)},
+    title,
+    description: ${formatValue(content.description)},
+  });
+}
+`;
+  }
+
+  // Each scenario is a complete setup on top of the defaults: nothing from
+  // the previous scenario (position, look, width…) carries over.
+  function applyScenario(patch: Partial<PlaygroundState>) {
+    Object.assign(state, createDefaultState(), patch);
+    lastId.value = null;
+  }
 
   // How many options differ from the library defaults; shown next to Reset.
   const changedCount = computed(
@@ -1046,7 +1440,7 @@ ${body}
     }
     if (key === "t") {
       event.preventDefault();
-      push();
+      replay();
     } else if (key === "u") {
       event.preventDefault();
       updateLast();
@@ -1074,14 +1468,31 @@ ${body}
         lastId.value = null;
       }
     });
+    // Duplicate, update and timer-reset signals from the store.
+    unsubscribeFromEvents = toast.subscribeEvents(function (event) {
+      recordEvent(`event: ${event.kind}`, event);
+    });
   });
 
   onBeforeUnmount(function () {
     window.removeEventListener("keydown", onKeydown);
     unsubscribeFromStore?.();
+    unsubscribeFromEvents?.();
     clearTimeout(resetArmTimer);
     clearTimeout(noticeTimer);
   });
+
+  // The preview panel is small; give its toasts more room from the edge.
+  watch(
+    () => state.containerId,
+    (container) => {
+      if (container === "panel" && state.offset === snippetDefaults.offset) {
+        state.offset = "32px";
+      } else if (container === "window" && state.offset === "32px") {
+        state.offset = snippetDefaults.offset;
+      }
+    },
+  );
 
   watch(
     () => state.queue,
@@ -1102,6 +1513,13 @@ ${body}
     notice,
     codeSnippet,
     previewToast,
+    applyScenario,
+    describe,
+    replay,
+    playFlow,
+    currentFlow,
+    isDescribing,
+    recordEvent,
     sharedFromLink,
     changedKeys,
     changedCount,

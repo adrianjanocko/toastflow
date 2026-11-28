@@ -443,6 +443,52 @@ describe("useToastUI", () => {
     });
   });
 
+  describe("icon", () => {
+    it("uses the type icon by default", () => {
+      const { ui } = setup({ title: "x", type: "success" });
+      expect(ui.value.icon.html).toBeNull();
+      expect(ui.value.icon.component).toBeTruthy();
+    });
+
+    it("renders a string icon as markup", () => {
+      const { ui } = setup({ title: "x", type: "success", icon: "🎄" });
+      expect(ui.value.icon.html).toBe("🎄");
+    });
+
+    it("renders a component icon and drops the loading spin", () => {
+      const Star = { name: "Star", render: () => null };
+      const { ui } = setup({ title: "x", type: "loading", icon: Star });
+      expect(ui.value.icon.html).toBeNull();
+      expect(ui.value.icon.component).toBe(Star);
+      expect(ui.value.icon.componentProps.class).not.toContain(
+        "tf-toast-icon-spin",
+      );
+    });
+
+    it("passes a string icon through the sanitizer", () => {
+      const { ui } = setup({
+        title: "x",
+        icon: "<svg></svg><script>x</script>",
+        sanitizer: (html) => html.replace("<script>x</script>", ""),
+      });
+      expect(ui.value.icon.html).toBe("<svg></svg>");
+    });
+
+    it("passes a component button label through", () => {
+      const Star = { name: "Star", render: () => null };
+      const { api } = setup({
+        title: "x",
+        buttons: { buttons: [{ label: Star, ariaLabel: "Star" }] },
+      });
+      expect(api.buttons.value[0]).toMatchObject({ label: Star });
+    });
+
+    it("still respects showIcon: false", () => {
+      const { ui } = setup({ title: "x", icon: "🎄", showIcon: false });
+      expect(ui.value.icon.show).toBe(false);
+    });
+  });
+
   describe("css overrides", () => {
     it("accentColor sets all accent-derived variables", () => {
       const { api } = setup({ title: "x", css: { accentColor: "red" } });
@@ -460,6 +506,7 @@ describe("useToastUI", () => {
         title: "x",
         css: {
           bg: "#000",
+          bgImage: "linear-gradient(red, blue)",
           padding: "4px",
           closeSize: "20px",
           iconColor: "hotpink",
@@ -469,6 +516,7 @@ describe("useToastUI", () => {
       const style = rootStyle(api);
 
       expect(style["--tf-toast-bg"]).toBe("#000");
+      expect(style["--tf-toast-bg-image"]).toBe("linear-gradient(red, blue)");
       expect(style["--tf-toast-padding"]).toBe("4px");
       expect(style["--tf-toast-close-size"]).toBe("20px");
       expect(style["--tf-toast-icon-color"]).toBe("hotpink");

@@ -31,6 +31,7 @@ defineProps<{
 <style>
 .ui-hint {
   display: inline-flex;
+  flex-shrink: 0;
   color: var(--site-faint);
   cursor: help;
 }

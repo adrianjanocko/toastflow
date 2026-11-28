@@ -1,12 +1,34 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from "vue";
+
 providePlayground();
+
+// Side panels may grow to twice the height of the middle column, then scroll.
+const main = ref<HTMLElement | null>(null);
+const sideCap = ref<string | undefined>(undefined);
+let observer: ResizeObserver | undefined;
+
+onMounted(() => {
+  if (!main.value || typeof ResizeObserver === "undefined") {
+    return;
+  }
+  observer = new ResizeObserver(([entry]) => {
+    if (entry) {
+      sideCap.value = `${Math.round(entry.contentRect.height * 2)}px`;
+    }
+  });
+  observer.observe(main.value);
+});
+
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-  <div class="studio">
+  <div class="studio" :style="{ '--studio-side-cap': sideCap }">
     <StudioControls class="studio__controls" />
-    <div class="studio__main">
+    <div ref="main" class="studio__main">
       <StudioComposer />
+      <StudioScenarios />
     </div>
     <StudioCode class="studio__code" />
   </div>
@@ -39,7 +61,7 @@ providePlayground();
 
 .studio__code {
   grid-area: code;
-  max-height: 32rem;
+  max-height: min(32rem, var(--studio-side-cap, 32rem));
 }
 
 @media (min-width: 1024px) {
@@ -54,7 +76,10 @@ providePlayground();
   .studio__controls {
     position: sticky;
     top: var(--studio-sticky-top);
-    max-height: var(--studio-panel-height);
+    max-height: min(
+      var(--studio-panel-height),
+      var(--studio-side-cap, var(--studio-panel-height))
+    );
   }
 }
 
@@ -67,7 +92,10 @@ providePlayground();
   .studio__code {
     position: sticky;
     top: var(--studio-sticky-top);
-    max-height: var(--studio-panel-height);
+    max-height: min(
+      var(--studio-panel-height),
+      var(--studio-side-cap, var(--studio-panel-height))
+    );
   }
 }
 </style>

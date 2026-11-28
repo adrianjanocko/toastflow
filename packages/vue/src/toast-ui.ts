@@ -1,5 +1,5 @@
 import type { Component, CSSProperties, ComputedRef, Ref } from "vue";
-import { computed, mergeProps, onUnmounted, ref, watch } from "vue";
+import { computed, markRaw, mergeProps, onUnmounted, ref, watch } from "vue";
 import type {
   ToastButton,
   ToastButtonsLayout,
@@ -83,6 +83,8 @@ export interface ToastUI {
   icon: {
     show: boolean;
     component: Component;
+    /** Sanitized markup when `icon` is a string; render it with v-html. */
+    html: string | null;
     wrapperProps: ToastSlotProps;
     componentProps: ToastSlotProps;
   };
@@ -203,6 +205,7 @@ const SWIPE_DISMISS_DURATION = 140;
 const CSS_VAR_MAP: Readonly<Record<string, string>> = {
   iconColor: "--tf-toast-icon-color",
   bg: "--tf-toast-bg",
+  bgImage: "--tf-toast-bg-image",
   color: "--tf-toast-color",
   borderColor: "--tf-toast-border-color",
   borderRadius: "--tf-toast-border-radius",
@@ -537,11 +540,34 @@ export function useToastUI({
     };
   });
 
+  // A custom `icon` replaces the type icon: strings render as text, anything
+  // else is treated as a component (marked raw so it never becomes reactive).
+  const customIcon = computed(function () {
+    const icon = toast.value.icon;
+    return icon === undefined || icon === null || icon === "" ? null : icon;
+  });
+
+  // String icons are markup (an emoji is valid markup too), like button html.
+  const iconHtml = computed(function () {
+    return typeof customIcon.value === "string"
+      ? applySanitizer(toast.value, customIcon.value) || null
+      : null;
+  });
+
+  const iconComponent = computed<Component>(function () {
+    const icon = customIcon.value;
+    return icon !== null && typeof icon !== "string"
+      ? (markRaw(icon) as Component)
+      : defaultIconComponent.value;
+  });
+
   const iconComponentProps = computed<ToastSlotProps>(function () {
     return {
       class: [
         "tf-toast-icon-svg",
-        toast.value.type === "loading" && "tf-toast-icon-spin",
+        toast.value.type === "loading" &&
+          customIcon.value === null &&
+          "tf-toast-icon-spin",
       ],
       "aria-hidden": true,
     };
@@ -654,7 +680,8 @@ export function useToastUI({
       },
       icon: {
         show: showIconElement.value,
-        component: defaultIconComponent.value,
+        component: iconComponent.value,
+        html: iconHtml.value,
         wrapperProps: iconWrapperProps.value,
         componentProps: iconComponentProps.value,
       },

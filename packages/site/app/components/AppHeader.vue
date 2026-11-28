@@ -20,12 +20,6 @@ const links = computed(() =>
 );
 
 const isDark = computed(() => colorMode.value === "dark");
-const colorModeIcon = computed(() =>
-  isDark.value ? "i-tabler-sun" : "i-tabler-moon",
-);
-const colorModeLabel = computed(() =>
-  isDark.value ? "Switch to light mode" : "Switch to dark mode",
-);
 
 function toggleColorMode() {
   colorMode.preference = isDark.value ? "light" : "dark";
@@ -66,14 +60,20 @@ function toggleColorMode() {
 
       <UContentSearchButton class="lg:hidden" />
 
+      <!-- Both icons are rendered and CSS shows the right one, so the button
+           is there (and matches) before hydration. -->
       <UButton
         v-if="!forcedColorMode"
-        :icon="colorModeIcon"
         color="neutral"
         variant="ghost"
-        :aria-label="colorModeLabel"
+        aria-label="Toggle color mode"
         @click="toggleColorMode"
-      />
+      >
+        <template #leading>
+          <UIcon name="i-tabler-moon" class="size-5 dark:hidden" />
+          <UIcon name="i-tabler-sun" class="hidden size-5 dark:block" />
+        </template>
+      </UButton>
 
       <template v-if="links?.length">
         <UButton

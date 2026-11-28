@@ -36,10 +36,10 @@ function onUpdate(value: unknown) {
       :key="String(option.value)"
       :value="option.value"
       :aria-label="iconOnly ? (option.title ?? option.label) : undefined"
-      :title="option.title"
+      :title="option.title ?? (iconOnly ? option.label : undefined)"
       class="ui-seg__item"
     >
-      <UIcon v-if="option.icon" :name="option.icon" class="size-4" />
+      <UIcon v-if="option.icon" :name="option.icon" class="ui-seg__icon" />
       <span v-if="!iconOnly" class="ui-seg__label">{{ option.label }}</span>
     </ToggleGroupItem>
   </ToggleGroupRoot>
@@ -74,6 +74,18 @@ function onUpdate(value: unknown) {
   transition:
     background-color 120ms ease,
     color 120ms ease;
+}
+
+.ui-seg__icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.ui-seg__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ui-seg__item:hover {

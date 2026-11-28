@@ -109,8 +109,14 @@ const {
           <div class="tf-toast-main-content">
             <div v-if="ui.icon.show" v-bind="ui.icon.wrapperProps">
               <slot name="icon" :toast="toast">
+                <span
+                  v-if="ui.icon.html"
+                  class="tf-toast-icon-html"
+                  v-html="ui.icon.html"
+                />
                 <component
                   :is="ui.icon.component"
+                  v-else
                   v-bind="ui.icon.componentProps"
                 />
               </slot>

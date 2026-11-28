@@ -249,8 +249,8 @@ async function copyLink() {
 
 .code-panel__events pre {
   margin-top: 0.375rem;
-  max-height: 10rem;
-  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: #a1a1aa;
