@@ -252,6 +252,31 @@ function formatValue(value: unknown): string {
   return String(value);
 }
 
+type Length = string | number;
+
+// "16px" → 16 so the playground edits plain numbers; other units stay text.
+function fromPx(value: Length): Length {
+  if (typeof value === "string") {
+    const match = /^\s*(-?\d*\.?\d+)px\s*$/.exec(value);
+    if (match) {
+      return Number(match[1]);
+    }
+  }
+  return value;
+}
+
+function isSetLength(value: Length | undefined): value is Length {
+  return typeof value === "number"
+    ? Number.isFinite(value)
+    : typeof value === "string" && value.trim() !== "";
+}
+
+function sameLength(a: unknown, b: unknown) {
+  const norm = (v: unknown) =>
+    typeof v === "number" ? `${v}px` : String(v ?? "").trim();
+  return norm(a) === norm(b);
+}
+
 function indentLines(lines: string[], indent = "  ") {
   return lines.map((line) => `${indent}${line}`).join("\n");
 }
@@ -296,6 +321,9 @@ function createPlayground() {
   function createDefaultState() {
     return {
       ...snippetDefaults,
+      offset: fromPx(snippetDefaults.offset) as Length,
+      gap: fromPx(snippetDefaults.gap) as Length,
+      width: fromPx(snippetDefaults.width) as Length,
       type: "success" as ToastType,
       look: DEFAULT_LOOK_ID,
 
@@ -305,7 +333,7 @@ function createPlayground() {
       // "" = the default container; "panel" = the one inside the preview.
       containerId: "window" as "window" | "panel",
       // Any key of the public `css` option, applied on top of the look.
-      css: {} as Record<string, string>,
+      css: {} as Record<string, Length>,
       createdAtFormat: "locale" as CreatedAtFormat,
 
       simulateFailure: false,
@@ -313,8 +341,8 @@ function createPlayground() {
       enableButtons: false,
       buttonsAlignment: "bottom-right" as ToastButtonsAlignment,
       buttonsLayout: "row" as ToastButtonsLayout,
-      buttonsGap: "",
-      buttonsContentGap: "",
+      buttonsGap: "" as Length,
+      buttonsContentGap: "" as Length,
       buttons: createDefaultButtons(),
 
       useOnMount: false,
@@ -431,8 +459,10 @@ function createPlayground() {
       alignment: state.buttonsAlignment,
       layout: state.buttonsLayout,
       buttons,
-      gap: state.buttonsGap.trim() || undefined,
-      contentGap: state.buttonsContentGap.trim() || undefined,
+      gap: isSetLength(state.buttonsGap) ? state.buttonsGap : undefined,
+      contentGap: isSetLength(state.buttonsContentGap)
+        ? state.buttonsContentGap
+        : undefined,
     };
   });
 
@@ -441,14 +471,14 @@ function createPlayground() {
     const overrides: ToastCSSOverrides = { ...activeLook.value.css(type) };
     // "custom" has no colors of its own; with nothing else set, show what it
     // is for with a brand palette (it lands in the code like any css).
-    const hasOwnCss = Object.values(state.css).some((value) => value.trim());
+    const hasOwnCss = Object.values(state.css).some(isSetLength);
     if (type === "custom" && state.look === DEFAULT_LOOK_ID && !hasOwnCss) {
       Object.assign(overrides, CUSTOM_BRAND_CSS);
     }
-    const target = overrides as Record<string, string>;
+    const target = overrides as Record<string, Length>;
     for (const [key, value] of Object.entries(state.css)) {
-      if (value.trim()) {
-        target[key] = value.trim();
+      if (isSetLength(value)) {
+        target[key] = typeof value === "string" ? value.trim() : value;
       }
     }
     return Object.keys(overrides).length ? overrides : undefined;
@@ -777,9 +807,13 @@ function createPlayground() {
     try {
       parsed = JSON.parse(raw);
     } catch {
-      return;
+      parsed = null;
     }
     if (!parsed || typeof parsed !== "object") {
+      siteError(
+        "This shared setup could not be read",
+        "The playground opened with the default settings instead.",
+      );
       return;
     }
     sharedFromLink.value = true;
@@ -795,6 +829,15 @@ function createPlayground() {
       const value = readString(shared[key]);
       if (value !== undefined) {
         target[key] = value;
+      }
+    }
+    // A number (pixels) or a short CSS length string.
+    function len(key: keyof PlaygroundState) {
+      const value = shared[key];
+      if (typeof value === "number" && Number.isFinite(value)) {
+        target[key] = value;
+      } else if (isSafeCssValue(value)) {
+        target[key] = fromPx(value);
       }
     }
     function bool(key: keyof PlaygroundState) {
@@ -824,10 +867,10 @@ function createPlayground() {
     oneOf("progressAlignment", VALID_PROGRESS_ALIGNMENTS);
     oneOf("type", VALID_TOAST_TYPES as ReadonlySet<string>);
     oneOf("look", VALID_LOOKS);
-    str("offset");
-    str("gap");
+    len("offset");
+    len("gap");
     num("zIndex");
-    str("width");
+    len("width");
     bool("overflowScroll");
     bool("queue");
     num("duration", 0);
@@ -881,10 +924,15 @@ function createPlayground() {
       ...(shared.accentColor ? { accentColor: shared.accentColor } : {}),
       ...(shared.bg ? { bg: shared.bg } : {}),
     };
-    const css: Record<string, string> = {};
+    const css: Record<string, Length> = {};
     for (const [key, value] of Object.entries(sharedCss)) {
-      if (CSS_FIELD_KEYS.has(key) && isSafeCssValue(value) && value.trim()) {
+      if (!CSS_FIELD_KEYS.has(key)) {
+        continue;
+      }
+      if (typeof value === "number" && Number.isFinite(value)) {
         css[key] = value;
+      } else if (isSafeCssValue(value) && value.trim()) {
+        css[key] = fromPx(value);
       }
     }
     state.css = css;
@@ -892,8 +940,8 @@ function createPlayground() {
     bool("enableButtons");
     oneOf("buttonsAlignment", VALID_BUTTONS_ALIGNMENTS);
     oneOf("buttonsLayout", VALID_BUTTONS_LAYOUTS);
-    str("buttonsGap");
-    str("buttonsContentGap");
+    len("buttonsGap");
+    len("buttonsContentGap");
     const sharedButtons = readSharedButtons(shared.buttons);
     if (sharedButtons.length) {
       state.buttons = sharedButtons;
@@ -918,11 +966,11 @@ function createPlayground() {
     if (state.buttonsLayout !== "row") {
       lines.push(`  layout: '${state.buttonsLayout}',`);
     }
-    if (state.buttonsGap.trim()) {
-      lines.push(`  gap: '${state.buttonsGap.trim()}',`);
+    if (isSetLength(state.buttonsGap)) {
+      lines.push(`  gap: ${formatValue(state.buttonsGap)},`);
     }
-    if (state.buttonsContentGap.trim()) {
-      lines.push(`  contentGap: '${state.buttonsContentGap.trim()}',`);
+    if (isSetLength(state.buttonsContentGap)) {
+      lines.push(`  contentGap: ${formatValue(state.buttonsContentGap)},`);
     }
     lines.push("  buttons: [");
     for (const button of buttons) {
@@ -973,11 +1021,16 @@ function createPlayground() {
   // `cssType`: type whose look css to print, or null to leave css out.
   function buildSharedOptionLines(cssType: ToastType | null) {
     const lines: string[] = [];
+    const LENGTH_KEYS = new Set(["offset", "gap", "width"]);
     function add(key: string, value: unknown, defaultValue?: unknown) {
       if (value === undefined || value === "") {
         return;
       }
-      if (defaultValue !== undefined && value === defaultValue) {
+      if (
+        defaultValue !== undefined &&
+        (value === defaultValue ||
+          (LENGTH_KEYS.has(key) && sameLength(value, defaultValue)))
+      ) {
         return;
       }
       lines.push(`${key}: ${formatValue(value)},`);
@@ -1153,7 +1206,7 @@ ${code}`
   // Sent back with the next request so a repeat comes out different.
   let lastDescribed: Record<string, unknown> | null = null;
 
-  async function describe(prompt: string): Promise<string | null> {
+  async function describe(prompt: string): Promise<void> {
     isDescribing.value = true;
     try {
       const { settings } = await $fetch<{ settings: Record<string, unknown> }>(
@@ -1164,12 +1217,19 @@ ${code}`
       Object.assign(state, createDefaultState());
       applyUntrusted(settings ?? {});
       playFlow(settings?.flow);
-      return null;
     } catch (error) {
       const status = (error as { statusCode?: number }).statusCode;
-      return status === 429
-        ? "Too many requests. Try again in a few minutes."
-        : "Could not build that toast. Try describing it differently.";
+      if (status === 429) {
+        siteError(
+          "Too many requests",
+          "You can describe more toasts in a few minutes.",
+        );
+      } else {
+        siteError(
+          "Could not build that toast",
+          "Try describing it a little differently.",
+        );
+      }
     } finally {
       isDescribing.value = false;
     }
@@ -1401,8 +1461,9 @@ for (const title of ${formatValue(flow.titles)}) {
       id: "studio-preview",
       type: state.type,
       ...getContentForType(state.type),
-      progressBar: false,
-      duration: Infinity,
+      // Shown (frozen at 70% in the preview) whenever the real toast has one.
+      progressBar: state.progressBar && state.duration > 0,
+      duration: state.duration > 0 ? state.duration : Infinity,
       swipeToDismiss: false,
       pauseOnHover: false,
     };
@@ -1486,10 +1547,13 @@ for (const title of ${formatValue(flow.titles)}) {
   watch(
     () => state.containerId,
     (container) => {
-      if (container === "panel" && state.offset === snippetDefaults.offset) {
-        state.offset = "32px";
-      } else if (container === "window" && state.offset === "32px") {
-        state.offset = snippetDefaults.offset;
+      if (
+        container === "panel" &&
+        sameLength(state.offset, snippetDefaults.offset)
+      ) {
+        state.offset = 32;
+      } else if (container === "window" && sameLength(state.offset, 32)) {
+        state.offset = fromPx(snippetDefaults.offset);
       }
     },
   );

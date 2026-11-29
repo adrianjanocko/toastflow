@@ -42,6 +42,104 @@ export default defineAppConfig({
       primary: "blue",
       neutral: "neutral",
     },
+    // Docs content in the language of the home page: black code surfaces,
+    // site radii and lines, heavier headings.
+    prose: {
+      pre: {
+        slots: {
+          root: "my-6",
+          header:
+            "border-[#1f1f23] bg-black rounded-t-(--site-radius-lg) px-5 text-[#a1a1aa]",
+          filename: "text-[#d4d4d8] text-[13px]/6 font-medium",
+          base: "border-[#1f1f23] !bg-black text-[#e4e4e7] rounded-(--site-radius-lg) px-5 py-4 text-[13px]/[1.7]",
+          // Always visible, styled like the Show button next to it.
+          copy: "lg:opacity-100 rounded-[6px] !bg-black ring-[#27272a] text-[#e4e4e7] hover:!bg-[#18181b]",
+        },
+      },
+      codeGroup: {
+        slots: {
+          root: "my-6",
+          list: "border-[#1f1f23] bg-black rounded-t-(--site-radius-lg) p-2",
+          indicator: "bg-[#1c1c20] shadow-none rounded-[6px]",
+          trigger:
+            "text-[13px] font-semibold text-[#a1a1aa] data-[state=active]:text-white hover:bg-[#1c1c20]",
+        },
+      },
+      // File tree + code: one black surface like the other code blocks.
+      codeTree: {
+        slots: {
+          root: "my-6 border-[#1f1f23] rounded-(--site-radius-lg) bg-black overflow-hidden",
+          list: "border-[#1f1f23]",
+          listWithChildren: "border-[#1f1f23]",
+        },
+        variants: {
+          active: {
+            true: { link: "text-white before:bg-[#1c1c20]" },
+            false: {
+              link: "text-[#a1a1aa] hover:text-white hover:before:bg-[#1c1c20]/60",
+            },
+          },
+        },
+      },
+      callout: {
+        slots: {
+          base: "rounded-(--site-radius) px-4 py-3.5",
+        },
+      },
+      card: {
+        slots: {
+          base: "rounded-(--site-radius-lg) border-(--site-line) bg-(--site-raised) hover:border-(--site-line-strong)",
+          title: "font-bold tracking-tight",
+        },
+      },
+      h2: {
+        slots: { base: "font-extrabold tracking-[-0.025em]" },
+      },
+      h3: {
+        slots: { base: "font-bold tracking-[-0.015em]" },
+      },
+      code: {
+        base: "rounded-[6px] text-[0.8125em] py-px leading-[1.45] align-baseline",
+      },
+    },
+    contentSurround: {
+      slots: {
+        link: "rounded-(--site-radius-lg) border-(--site-line) hover:bg-(--site-surface) hover:border-(--site-line-strong)",
+        linkLeading:
+          "bg-(--site-surface) ring-(--site-line) group-hover:bg-(--site-surface) group-hover:ring-(--site-line-strong)",
+        linkLeadingIcon: "group-hover:text-(--site-text)",
+        linkTitle: "font-bold",
+      },
+    },
+    contentNavigation: {
+      slots: {
+        trigger: "font-bold",
+      },
+    },
+    // Same key caps as the studio shortcuts.
+    kbd: {
+      base: "rounded-[4px] border border-(--site-line-strong) border-b-2 font-mono font-medium !bg-transparent !text-(--site-muted) !ring-0",
+    },
+    // Search modal: studio field style, wider panel.
+    contentSearchButton: {
+      slots: {
+        base: "rounded-(--site-radius-sm) bg-(--site-surface) ring ring-inset ring-(--site-line) hover:bg-(--site-surface) hover:ring-(--site-line-strong) text-(--site-muted)",
+      },
+    },
+    contentSearch: {
+      slots: {
+        modal:
+          "sm:max-w-2xl sm:h-[30rem] rounded-(--site-radius-lg) ring ring-(--site-line) shadow-2xl",
+      },
+    },
+    commandPalette: {
+      slots: {
+        group: "p-2",
+        label: "px-2 pt-2 pb-1 text-xs font-semibold text-(--site-faint)",
+        item: "rounded-(--site-radius-sm) data-highlighted:before:bg-(--site-surface)",
+        itemLabelBase: "text-(--site-text) font-semibold",
+      },
+    },
     // One icon set everywhere (Tabler), including Nuxt UI internals.
     icons: {
       arrowDown: "i-tabler-arrow-down",

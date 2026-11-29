@@ -6,7 +6,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 const pg = usePlayground();
 
 const prompt = ref("");
-const error = ref("");
 
 const EXAMPLES = [
   "Dark error with a Retry button",
@@ -17,9 +16,7 @@ const EXAMPLES = [
 const exampleIndex = ref(0);
 let rotate: ReturnType<typeof setInterval> | undefined;
 
-const placeholder = computed(
-  () => `Describe a toast… “${EXAMPLES[exampleIndex.value]}”`,
-);
+const example = computed(() => EXAMPLES[exampleIndex.value]!);
 
 onMounted(() => {
   rotate = setInterval(() => {
@@ -35,7 +32,7 @@ async function submit() {
     return;
   }
   prompt.value = value;
-  error.value = (await pg.describe(value)) ?? "";
+  await pg.describe(value);
 }
 </script>
 
@@ -47,20 +44,26 @@ async function submit() {
       :data-busy="pg.isDescribing.value || undefined"
     />
     <label for="describe-input" class="sr-only">Describe a toast</label>
-    <input
-      id="describe-input"
-      v-model="prompt"
-      type="text"
-      class="describe__input"
-      maxlength="400"
-      :placeholder="placeholder"
-      :disabled="pg.isDescribing.value"
-      autocomplete="off"
-      @input="error = ''"
-    />
-    <span v-if="error" class="describe__error" role="alert">{{ error }}</span>
+    <span class="describe__field">
+      <!-- Animated stand-in for the placeholder, so each new example visibly
+         replaces the last one. -->
+      <span v-if="!prompt" class="describe__placeholder" aria-hidden="true">
+        <Transition name="describe-swap" mode="out-in">
+          <span :key="exampleIndex">Describe a toast… “{{ example }}”</span>
+        </Transition>
+      </span>
+      <input
+        id="describe-input"
+        v-model="prompt"
+        type="text"
+        class="describe__input"
+        maxlength="400"
+        :placeholder="`Describe a toast… “${example}”`"
+        :disabled="pg.isDescribing.value"
+        autocomplete="off"
+      />
+    </span>
     <button
-      v-else
       type="submit"
       class="describe__submit"
       :disabled="pg.isDescribing.value"
@@ -95,6 +98,47 @@ async function submit() {
   animation: describe-spin 900ms linear infinite;
 }
 
+.describe__field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+}
+
+.describe__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font-size: 0.875rem;
+  color: var(--site-faint);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The real placeholder stays for screen readers but is not painted. */
+.describe__input::placeholder {
+  color: transparent;
+}
+
+.describe-swap-enter-active,
+.describe-swap-leave-active {
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
+}
+
+.describe-swap-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.describe-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
 .describe__input {
   min-width: 0;
   flex: 1;
@@ -103,10 +147,6 @@ async function submit() {
   font-size: 0.875rem;
   color: var(--site-text);
   outline: none;
-}
-
-.describe__input::placeholder {
-  color: var(--site-faint);
 }
 
 .describe__submit kbd {
@@ -133,20 +173,6 @@ async function submit() {
   border-radius: 4px;
 }
 
-.describe__error {
-  flex-shrink: 0;
-  max-width: 50%;
-  overflow: hidden;
-  font-size: 0.75rem;
-  color: #dc2626;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dark .describe__error {
-  color: #f87171;
-}
-
 @keyframes describe-spin {
   to {
     transform: rotate(360deg);
@@ -154,6 +180,11 @@ async function submit() {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .describe-swap-enter-active,
+  .describe-swap-leave-active {
+    transition: none;
+  }
+
   .describe__icon[data-busy] {
     animation: none;
   }

@@ -25,6 +25,7 @@ import {
   defaultCreatedAtFormatter,
   generateUuid,
   isPositiveFiniteNumber,
+  toCssLength,
   VALID_TOAST_TYPES,
 } from "./util";
 
@@ -639,7 +640,7 @@ export function createToastStore(
     }
 
     // Deep-merge nested objects so partial updates don't lose existing sub-fields
-    const merged: ToastOptions = {
+    const merged: ToastOptions = normalizeLengths({
       ...located.toast,
       ...options,
       maxVisible: normalizeMaxVisible(
@@ -647,7 +648,7 @@ export function createToastStore(
         located.toast.maxVisible,
       ),
       ...mergeOptionSlices(located.toast, options),
-    };
+    });
 
     // Validate the merged result (not the raw input) has content
     assertContentFields(merged, "update");
@@ -1054,7 +1055,7 @@ export function createToastStore(
 
   // Return the resolved global configuration for this store.
   function getConfig(): ToastConfig {
-    return {
+    return normalizeLengths({
       ...defaults,
       ...globalConfig,
       maxVisible: normalizeMaxVisible(
@@ -1065,7 +1066,7 @@ export function createToastStore(
         ...defaults.animation,
         ...(globalConfig.animation ?? {}),
       },
-    };
+    });
   }
 
   return {
@@ -1199,7 +1200,7 @@ function resolveConfig(
     ...restOverrides
   } = overrides as Partial<ToastOptions>;
 
-  return {
+  return normalizeLengths({
     ...base,
     ...restOverrides,
     maxVisible: normalizeMaxVisible(
@@ -1214,6 +1215,30 @@ function resolveConfig(
     type: type ?? "default",
     title: title ?? "",
     description: description ?? "",
+  });
+}
+
+// Lengths given as numbers become pixel strings, so the resolved config and
+// every toast instance only ever hold CSS-ready strings.
+function normalizeLengths<
+  T extends Partial<Pick<ToastConfig, "offset" | "gap" | "width" | "buttons">>,
+>(config: T): T {
+  return {
+    ...config,
+    ...(config.offset !== undefined && { offset: toCssLength(config.offset) }),
+    ...(config.gap !== undefined && { gap: toCssLength(config.gap) }),
+    ...(config.width !== undefined && { width: toCssLength(config.width) }),
+    ...(config.buttons && {
+      buttons: {
+        ...config.buttons,
+        ...(config.buttons.gap !== undefined && {
+          gap: toCssLength(config.buttons.gap),
+        }),
+        ...(config.buttons.contentGap !== undefined && {
+          contentGap: toCssLength(config.buttons.contentGap),
+        }),
+      },
+    }),
   };
 }
 

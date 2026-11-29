@@ -1,18 +1,68 @@
 <script setup lang="ts">
-import { useId } from "vue";
+import { onBeforeUnmount, useId } from "vue";
 import { Label } from "reka-ui";
 
-defineProps<{
+const props = defineProps<{
   label: string;
   hint?: string;
   /** Renders a text input bound to v-model; omit to use the default slot. */
-  input?: "text" | "number" | "color";
+  input?: "text" | "number" | "color" | "length";
   placeholder?: string;
   min?: number;
+  /** length: step for the arrows (Shift = ×10). */
+  step?: number;
 }>();
 
 const model = defineModel<string | number>();
 const id = useId();
+
+// "length" fields: a plain number means pixels, anything else ("1rem",
+// "calc(…)") is kept as a string. Arrows and ↑/↓ step the number and keep
+// the unit.
+const LENGTH = /^\s*(-?\d*\.?\d+)\s*([a-z%]*)\s*$/i;
+
+function onLengthInput(raw: string) {
+  const trimmed = raw.trim();
+  model.value = /^-?\d*\.?\d+$/.test(trimmed) ? Number(trimmed) : raw;
+}
+
+function stepLength(direction: 1 | -1, event?: KeyboardEvent | MouseEvent) {
+  const step = (props.step ?? 1) * (event?.shiftKey ? 10 : 1);
+  const current = model.value ?? "";
+  const match = LENGTH.exec(
+    String(current === "" ? (props.placeholder ?? "0") : current),
+  );
+  if (!match) {
+    return;
+  }
+  const next = Math.round((Number(match[1]) + direction * step) * 100) / 100;
+  const value = props.min !== undefined ? Math.max(props.min, next) : next;
+  const unit = match[2] ?? "";
+  model.value = unit === "" || unit === "px" ? value : `${value}${unit}`;
+}
+
+// Holding an arrow keeps stepping (after a short delay), like native
+// number inputs.
+let holdDelay: ReturnType<typeof setTimeout> | undefined;
+let holdRepeat: ReturnType<typeof setInterval> | undefined;
+
+function startHold(direction: 1 | -1, event: PointerEvent) {
+  if (event.button !== 0) {
+    return;
+  }
+  stopHold();
+  stepLength(direction, event);
+  holdDelay = setTimeout(() => {
+    holdRepeat = setInterval(() => stepLength(direction, event), 60);
+  }, 400);
+}
+
+function stopHold() {
+  clearTimeout(holdDelay);
+  clearInterval(holdRepeat);
+}
+
+onBeforeUnmount(stopHold);
 
 // The native picker only accepts #rrggbb.
 function toHex(value: unknown) {
@@ -51,6 +101,44 @@ function toHex(value: unknown) {
         :placeholder="placeholder ?? 'Not set'"
         spellcheck="false"
       />
+    </div>
+    <div v-else-if="input === 'length'" class="ui-length">
+      <input
+        :id="id"
+        :value="model ?? ''"
+        type="text"
+        inputmode="decimal"
+        class="ui-input ui-length__input"
+        :placeholder="placeholder"
+        spellcheck="false"
+        @input="onLengthInput(($event.target as HTMLInputElement).value)"
+        @keydown.up.prevent="stepLength(1, $event)"
+        @keydown.down.prevent="stepLength(-1, $event)"
+      />
+      <span class="ui-length__steps">
+        <button
+          type="button"
+          tabindex="-1"
+          :aria-label="`Increase ${label}`"
+          @pointerdown.prevent="startHold(1, $event)"
+          @pointerup="stopHold"
+          @pointerleave="stopHold"
+          @pointercancel="stopHold"
+        >
+          <UIcon name="i-tabler-chevron-up" />
+        </button>
+        <button
+          type="button"
+          tabindex="-1"
+          :aria-label="`Decrease ${label}`"
+          @pointerdown.prevent="startHold(-1, $event)"
+          @pointerup="stopHold"
+          @pointerleave="stopHold"
+          @pointercancel="stopHold"
+        >
+          <UIcon name="i-tabler-chevron-down" />
+        </button>
+      </span>
     </div>
     <input
       v-else-if="input === 'number'"
@@ -122,6 +210,37 @@ textarea.ui-input {
   border-color: var(--site-blue);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--site-blue) 20%, transparent);
+}
+
+.ui-length {
+  position: relative;
+}
+
+.ui-length__input {
+  padding-right: 1.5rem;
+}
+
+.ui-length__steps {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  width: 1.25rem;
+}
+
+.ui-length__steps button {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  color: var(--site-faint);
+}
+
+.ui-length__steps button:hover {
+  background: var(--site-surface);
+  color: var(--site-text);
 }
 
 .ui-field__color {

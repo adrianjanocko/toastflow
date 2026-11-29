@@ -239,10 +239,19 @@ const { subNavigationMode } = useSubNavigation(navigation);
 
         <ClientOnly>
           <LazyUContentSearch
+            placeholder="Search the docs…"
             :files="files"
             :navigation="navigation"
             :color-mode="!forcedColorMode"
-          />
+          >
+            <template #footer>
+              <div class="site-search-footer" aria-hidden="true">
+                <span><UKbd value="↑" /><UKbd value="↓" /> navigate</span>
+                <span><UKbd value="enter" /> open</span>
+                <span><UKbd value="escape" /> close</span>
+              </div>
+            </template>
+          </LazyUContentSearch>
           <LazyAssistantFloatingInput
             v-if="isDocsRoute && isAssistantEnabled"
           />
@@ -255,6 +264,7 @@ const { subNavigationMode } = useSubNavigation(navigation);
     </div>
 
     <ToastContainer />
+    <DocsHeadlessContainer />
   </UApp>
 </template>
 
@@ -279,7 +289,31 @@ html {
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
     gap: 2.5rem;
-    align-items: start;
+    /* Columns stretch to the row height so their sticky navs can follow
+       the scroll. */
+  }
+
+  /* Readable line length on very wide screens. */
+  .tf-docs-shell
+    main
+    > div
+    > [data-slot="root"]
+    > [data-slot="center"]
+    > [data-slot="root"]
+    > [data-slot="center"]
+    > * {
+    max-width: 64rem;
+  }
+
+  /* No table of contents (e.g. Ask AI panel open): use the full width. */
+  .tf-docs-shell
+    main
+    > div
+    > [data-slot="root"]
+    > [data-slot="center"]
+    > [data-slot="root"]
+    > [data-slot="center"]:only-child {
+    grid-column: 1 / -1;
   }
 
   .tf-docs-shell main > div > [data-slot="root"] > [data-slot="left"] {

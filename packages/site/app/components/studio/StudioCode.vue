@@ -42,15 +42,17 @@ function markCopied(kind: "code" | "link") {
 }
 
 async function copyCode() {
-  await navigator.clipboard?.writeText(activeCode.value);
-  markCopied("code");
+  if (await copyToClipboard(activeCode.value)) {
+    markCopied("code");
+  }
 }
 
 async function copyLink() {
   const link = pg.buildShareLink();
   if (link) {
-    await navigator.clipboard?.writeText(link);
-    markCopied("link");
+    if (await copyToClipboard(link)) {
+      markCopied("link");
+    }
   }
 }
 </script>

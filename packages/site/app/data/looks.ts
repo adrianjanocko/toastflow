@@ -99,7 +99,7 @@ export const TOAST_LOOKS: readonly ToastLook[] = [
     name: "Soft",
     css: () => ({
       borderColor: "transparent",
-      borderRadius: "16px",
+      borderRadius: 16,
       padding: "14px 16px",
       titleFontWeight: "700",
     }),
@@ -122,9 +122,9 @@ export const TOAST_LOOKS: readonly ToastLook[] = [
       buttonColor: "#f4f4f5",
       buttonBorderColor: "#262626",
       fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-      titleFontSize: "13px",
-      descriptionFontSize: "12px",
-      borderRadius: "6px",
+      titleFontSize: 13,
+      descriptionFontSize: 12,
+      borderRadius: 6,
     }),
   },
 ];

@@ -47,9 +47,13 @@ const summaryItems = computed(() =>
       </AccordionTrigger>
     </AccordionHeader>
     <AccordionContent class="ui-section__content">
-      <div class="ui-section__body">
-        <slot />
-      </div>
+      <!-- Fields that appear or disappear inside an open section (switches
+           revealing options, added buttons) animate the height too. -->
+      <UiAutoHeight>
+        <div class="ui-section__body">
+          <slot />
+        </div>
+      </UiAutoHeight>
     </AccordionContent>
   </AccordionItem>
 </template>
@@ -152,6 +156,29 @@ const summaryItems = computed(() =>
   display: grid;
   gap: 0.875rem;
   padding: 0 1rem 1.125rem;
+}
+
+/* Fields revealed by a switch (or added) fade in while the section grows. */
+.ui-section__body > *,
+.ui-section__body .ui-sub__body > * {
+  transition:
+    opacity 220ms ease,
+    translate 220ms ease;
+}
+
+@starting-style {
+  .ui-section__body > *,
+  .ui-section__body .ui-sub__body > * {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-section__body > *,
+  .ui-section__body .ui-sub__body > * {
+    transition: none;
+  }
 }
 
 @keyframes ui-section-open {

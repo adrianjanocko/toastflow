@@ -166,10 +166,19 @@ const BUTTON_MODES: { value: PlaygroundButtonMode; label: string }[] = [
   { value: "html", label: "HTML" },
 ];
 
+function isSet(value: string | number | undefined) {
+  return typeof value === "number" || Boolean(value?.trim());
+}
+
+// Lengths in summaries: numbers stay plain (they mean px), "1rem" as is.
+function px(value: string | number) {
+  return String(value);
+}
+
 function cssCount(groupId: string) {
   const group = CSS_GROUPS.find((item) => item.id === groupId);
   return (
-    group?.fields.filter((field) => state.css[field.key]?.trim()).length ?? 0
+    group?.fields.filter((field) => isSet(state.css[field.key])).length ?? 0
   );
 }
 
@@ -179,7 +188,7 @@ function list(...parts: (string | false)[]) {
 }
 
 const summaries = computed(() => {
-  const cssSet = Object.values(state.css).filter((v) => v.trim()).length;
+  const cssSet = Object.values(state.css).filter(isSet).length;
   return {
     timing: list(
       state.duration > 0 ? `${state.duration / 1000}s` : "Never",
@@ -200,8 +209,8 @@ const summaries = computed(() => {
       state.order === "newest" ? "Newest first" : "Oldest first",
     ),
     layout: list(
-      state.width,
-      `offset ${state.offset}`,
+      px(state.width),
+      `offset ${px(state.offset)}`,
       state.containerId === "panel" && "Preview panel",
     ),
     content: state.title.trim() || "Default text",
@@ -422,19 +431,19 @@ const summaries = computed(() => {
           <UiField
             v-model="state.width"
             label="Width"
-            input="text"
+            input="length"
             hint="width: any CSS length."
           />
           <UiField
             v-model="state.offset"
             label="Offset"
-            input="text"
+            input="length"
             hint="offset: distance from the edge of the window."
           />
           <UiField
             v-model="state.gap"
             label="Gap"
-            input="text"
+            input="length"
             hint="gap: space between toasts."
           />
         </div>
@@ -644,15 +653,15 @@ const summaries = computed(() => {
             <UiField
               v-model="state.buttonsGap"
               label="Gap"
-              input="text"
-              placeholder="5px"
+              input="length"
+              placeholder="5"
               hint="buttons.gap: space between buttons."
             />
             <UiField
               v-model="state.buttonsContentGap"
               label="Gap to text"
-              input="text"
-              placeholder="5px"
+              input="length"
+              placeholder="5"
               hint="buttons.contentGap: space between the buttons and the text."
             />
           </div>

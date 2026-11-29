@@ -350,6 +350,21 @@ export default defineNuxtConfig({
     experimental: {
       sqliteConnector: "native",
     },
+    // Code is always on a black surface (like the home page), so one dark
+    // theme serves both color modes.
+    build: {
+      markdown: {
+        highlight: {
+          theme: {
+            // Code blocks are always black; Docus adds its own "light"
+            // theme, so override that one too.
+            default: "github-dark-default",
+            dark: "github-dark-default",
+            light: "github-dark-default",
+          },
+        },
+      },
+    },
   },
   site: {
     url: "https://www.toastflow.top",

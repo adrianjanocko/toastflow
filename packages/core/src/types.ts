@@ -44,6 +44,12 @@ export type ToastSwipeDirection = "left" | "right" | "up" | "down";
  */
 export type ToastIcon = string | object;
 
+/**
+ * A CSS length: a number means pixels (`16` → `"16px"`), a string is used
+ * as is (`"1rem"`, `"calc(…)"`).
+ */
+export type ToastLength = string | number;
+
 export type ToastType =
   "loading" | "default" | "success" | "error" | "info" | "warning" | "custom";
 /**
@@ -180,11 +186,11 @@ export interface ToastButtonsConfig {
   /**
    * Gap between individual buttons. (Default: "calc(var(--tf-toast-gap) / 2)")
    */
-  gap?: string;
+  gap?: ToastLength;
   /**
    * Spacing between the button group and the toast content. (Default: "calc(var(--tf-toast-gap) / 2)")
    */
-  contentGap?: string;
+  contentGap?: ToastLength;
 }
 
 /**
@@ -194,11 +200,11 @@ export interface ToastConfig {
   /**
    * Distance from the viewport edge where toasts start. (Default: "16px")
    */
-  offset: string;
+  offset: ToastLength;
   /**
    * Gap between toasts stacked at the same position. (Default: "8px")
    */
-  gap: string;
+  gap: ToastLength;
   /**
    * z-index applied to the toast container. (Default: 9999)
    */
@@ -206,7 +212,7 @@ export interface ToastConfig {
   /**
    * Fixed width applied to each toast. (Default: "350px")
    */
-  width: string;
+  width: ToastLength;
   /**
    * Enable scrolling when a stack grows taller than the viewport. (Default: false)
    */
@@ -395,40 +401,40 @@ export interface ToastCSSOverrides {
   /** `--tf-toast-border-color` */
   borderColor?: string;
   /** `--tf-toast-border-radius` */
-  borderRadius?: string;
+  borderRadius?: ToastLength;
   /** `--tf-toast-border-width` */
-  borderWidth?: string;
+  borderWidth?: ToastLength;
   /** `--tf-toast-padding` */
-  padding?: string;
+  padding?: ToastLength;
   /** `--tf-toast-font-family` */
   fontFamily?: string;
   /** `--tf-toast-gap` */
-  gap?: string;
+  gap?: ToastLength;
 
   // -- Title --
 
   /** `--tf-toast-title-color` */
   titleColor?: string;
   /** `--tf-toast-title-font-size` */
-  titleFontSize?: string;
+  titleFontSize?: ToastLength;
   /** `--tf-toast-title-font-weight` */
-  titleFontWeight?: string;
+  titleFontWeight?: string | number;
   /** `--tf-toast-title-line-height` */
-  titleLineHeight?: string;
+  titleLineHeight?: string | number;
 
   // -- Description --
 
   /** `--tf-toast-description-color` */
   descriptionColor?: string;
   /** `--tf-toast-description-font-size` */
-  descriptionFontSize?: string;
+  descriptionFontSize?: ToastLength;
   /** `--tf-toast-description-line-height` */
-  descriptionLineHeight?: string;
+  descriptionLineHeight?: string | number;
 
   // -- Icon --
 
   /** `--tf-toast-icon-size` */
-  iconSize?: string;
+  iconSize?: ToastLength;
 
   // -- Progress --
 
@@ -437,7 +443,7 @@ export interface ToastCSSOverrides {
   /** `--tf-toast-progress-bg` */
   progressBg?: string;
   /** `--tf-toast-progress-height` */
-  progressHeight?: string;
+  progressHeight?: ToastLength;
 
   // -- Close button --
 
@@ -448,9 +454,9 @@ export interface ToastCSSOverrides {
   /** `--tf-toast-close-border-color` */
   closeBorderColor?: string;
   /** `--tf-toast-close-size` */
-  closeSize?: string;
+  closeSize?: ToastLength;
   /** `--tf-toast-close-icon-size` */
-  closeIconSize?: string;
+  closeIconSize?: ToastLength;
 
   // -- Action buttons --
 

@@ -5,7 +5,7 @@ export type CssFieldKey = keyof ToastCSSOverrides;
 export type CssField = {
   key: CssFieldKey;
   label: string;
-  input: "color" | "text";
+  input: "color" | "text" | "length";
   /** CSS custom property the key writes, shown as a hint. */
   cssVar?: string;
   placeholder?: string;
@@ -19,6 +19,16 @@ export type CssGroup = {
 
 function color(key: CssFieldKey, label: string, cssVar?: string): CssField {
   return { key, label, input: "color", cssVar };
+}
+
+// Numbers are pixels (unitless for weights and line heights).
+function length(
+  key: CssFieldKey,
+  label: string,
+  cssVar: string,
+  placeholder: string,
+): CssField {
+  return { key, label, input: "length", cssVar, placeholder };
 }
 
 function text(
@@ -41,10 +51,10 @@ export const CSS_GROUPS: readonly CssGroup[] = [
       text("bgImage", "Gradient", "--tf-toast-bg-image", "linear-gradient(…)"),
       color("color", "Text", "--tf-toast-color"),
       color("borderColor", "Border", "--tf-toast-border-color"),
-      text("borderWidth", "Border width", "--tf-toast-border-width", "1px"),
-      text("borderRadius", "Radius", "--tf-toast-border-radius", "12px"),
-      text("padding", "Padding", "--tf-toast-padding", "16px"),
-      text("gap", "Inner gap", "--tf-toast-gap", "10px"),
+      length("borderWidth", "Border width", "--tf-toast-border-width", "1"),
+      length("borderRadius", "Radius", "--tf-toast-border-radius", "12"),
+      length("padding", "Padding", "--tf-toast-padding", "16"),
+      length("gap", "Inner gap", "--tf-toast-gap", "10"),
       text("fontFamily", "Font", "--tf-toast-font-family", "inherit"),
     ],
   },
@@ -53,9 +63,14 @@ export const CSS_GROUPS: readonly CssGroup[] = [
     title: "Title",
     fields: [
       color("titleColor", "Color", "--tf-toast-title-color"),
-      text("titleFontSize", "Size", "--tf-toast-title-font-size", "14px"),
-      text("titleFontWeight", "Weight", "--tf-toast-title-font-weight", "600"),
-      text(
+      length("titleFontSize", "Size", "--tf-toast-title-font-size", "14"),
+      length(
+        "titleFontWeight",
+        "Weight",
+        "--tf-toast-title-font-weight",
+        "600",
+      ),
+      length(
         "titleLineHeight",
         "Line height",
         "--tf-toast-title-line-height",
@@ -68,13 +83,13 @@ export const CSS_GROUPS: readonly CssGroup[] = [
     title: "Description",
     fields: [
       color("descriptionColor", "Color", "--tf-toast-description-color"),
-      text(
+      length(
         "descriptionFontSize",
         "Size",
         "--tf-toast-description-font-size",
-        "13px",
+        "13",
       ),
-      text(
+      length(
         "descriptionLineHeight",
         "Line height",
         "--tf-toast-description-line-height",
@@ -87,7 +102,7 @@ export const CSS_GROUPS: readonly CssGroup[] = [
     title: "Icon",
     fields: [
       color("iconColor", "Color", "--tf-toast-icon-color"),
-      text("iconSize", "Size", "--tf-toast-icon-size", "24px"),
+      length("iconSize", "Size", "--tf-toast-icon-size", "24"),
     ],
   },
   {
@@ -96,7 +111,7 @@ export const CSS_GROUPS: readonly CssGroup[] = [
     fields: [
       color("progressBarBg", "Bar", "--tf-toast-progress-bar-bg"),
       color("progressBg", "Track", "--tf-toast-progress-bg"),
-      text("progressHeight", "Height", "--tf-toast-progress-height", "4px"),
+      length("progressHeight", "Height", "--tf-toast-progress-height", "4"),
     ],
   },
   {
@@ -106,8 +121,8 @@ export const CSS_GROUPS: readonly CssGroup[] = [
       color("closeBg", "Background", "--tf-toast-close-bg"),
       color("closeColor", "Icon", "--tf-toast-close-color"),
       color("closeBorderColor", "Border", "--tf-toast-close-border-color"),
-      text("closeSize", "Size", "--tf-toast-close-size", "18px"),
-      text("closeIconSize", "Icon size", "--tf-toast-close-icon-size", "12px"),
+      length("closeSize", "Size", "--tf-toast-close-size", "18"),
+      length("closeIconSize", "Icon size", "--tf-toast-close-icon-size", "12"),
     ],
   },
   {

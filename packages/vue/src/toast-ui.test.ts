@@ -523,6 +523,26 @@ describe("useToastUI", () => {
       expect(style["--tf-toast-created-at-border-color"]).toBe("gray");
     });
 
+    it("turns numeric css lengths into pixels but keeps unitless keys", () => {
+      const { api } = setup({
+        title: "x",
+        css: {
+          borderRadius: 16,
+          padding: "1rem",
+          titleFontWeight: 700,
+          titleLineHeight: 1.3,
+        },
+        buttons: { gap: 6, buttons: [] },
+      });
+      const style = rootStyle(api);
+
+      expect(style["--tf-toast-border-radius"]).toBe("16px");
+      expect(style["--tf-toast-padding"]).toBe("1rem");
+      expect(style["--tf-toast-title-font-weight"]).toBe("700");
+      expect(style["--tf-toast-title-line-height"]).toBe("1.3");
+      expect(style["--tf-toast-buttons-gap"]).toBe("6px");
+    });
+
     it("color cascades to title/description unless overridden explicitly", () => {
       const { api } = setup({
         title: "x",

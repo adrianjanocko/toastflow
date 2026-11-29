@@ -134,3 +134,26 @@ button:not(:disabled),
     scrollbar-color: var(--site-scroll-thumb) var(--site-scroll-track);
   }
 }
+
+/* Docs accents follow the site: active nav, TOC and links use the text
+   color (black / white) instead of blue; blue stays for focus and toasts. */
+:root:root {
+  /* One page width for home, docs, header and footer. */
+  --ui-container: 1760px;
+  --ui-primary: var(--site-text);
+}
+
+/* Docs search footer: the same quiet key hints as the studio. */
+.site-search-footer {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--site-faint);
+}
+
+.site-search-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}

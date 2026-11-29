@@ -71,3 +71,10 @@ export function defaultCreatedAtFormatter(createdAt: number): string {
     return new Date(createdAt).toISOString();
   }
 }
+
+/** Numbers are pixels; strings (rem, %, calc, …) pass through unchanged. */
+export function toCssLength<T>(value: T): T | string {
+  return typeof value === "number" && Number.isFinite(value)
+    ? `${value}px`
+    : value;
+}

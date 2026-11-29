@@ -16,6 +16,7 @@ import { reportToastError } from "./errors";
 import {
   defaultCreatedAtFormatter,
   isPositiveFiniteNumber,
+  toCssLength,
   VALID_TOAST_TYPES,
 } from "toastflow-core";
 import ArrowPath from "./components/icons/ArrowPath.vue";
@@ -198,6 +199,17 @@ const SWIPE_DISMISS_THRESHOLD_MIN = 96;
 const SWIPE_SNAP_DURATION = 160;
 const SWIPE_DISMISS_DURATION = 140;
 
+/** CSS keys whose numbers stay unitless (`600`, `1.4`); other numbers are px. */
+const UNITLESS_CSS_KEYS: ReadonlySet<string> = new Set([
+  "titleFontWeight",
+  "titleLineHeight",
+  "descriptionLineHeight",
+]);
+
+function cssLength(value: string | number | undefined): string | undefined {
+  return value === undefined ? undefined : String(toCssLength(value));
+}
+
 /**
  * Maps non-shorthand ToastCSSOverrides keys to their CSS custom property names.
  * `accentColor` is a shorthand handled separately before this map is applied.
@@ -369,7 +381,10 @@ export function useToastUI({
     for (const [key, varName] of Object.entries(CSS_VAR_MAP)) {
       const value = css[key as keyof ToastCSSOverrides];
       if (value != null) {
-        style[varName] = value;
+        // Numbers are pixels, except unitless keys (font weight, line height).
+        style[varName] = UNITLESS_CSS_KEYS.has(key)
+          ? String(value)
+          : String(toCssLength(value));
       }
     }
 
@@ -1549,8 +1564,10 @@ function useButtons(toast: Ref<ToastInstance>, dismiss: () => void) {
 
   const buttonsVarsStyle = computed<CSSProperties>(function () {
     return {
-      "--tf-toast-buttons-gap": toast.value.buttons?.gap,
-      "--tf-toast-buttons-content-gap": toast.value.buttons?.contentGap,
+      "--tf-toast-buttons-gap": cssLength(toast.value.buttons?.gap),
+      "--tf-toast-buttons-content-gap": cssLength(
+        toast.value.buttons?.contentGap,
+      ),
     } as CSSProperties;
   });
 

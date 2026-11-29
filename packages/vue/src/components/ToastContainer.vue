@@ -323,7 +323,10 @@ function handleDismiss(id: ToastId) {
   store.dismiss(id);
 }
 
-function toPx(value: string, fallback: number): number {
+function toPx(value: string | number, fallback: number): number {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : fallback;
+  }
   const trimmed = value.trim();
   if (!trimmed) {
     return fallback;

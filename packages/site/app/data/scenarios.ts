@@ -42,7 +42,7 @@ export const SCENARIOS: readonly Scenario[] = [
     patch: () => ({
       position: "bottom-left",
       look: "ink",
-      width: "360px",
+      width: 360,
       type: "default",
       title: "Message deleted",
       description: "It moves to the trash in 8 seconds.",
@@ -59,7 +59,7 @@ export const SCENARIOS: readonly Scenario[] = [
     patch: () => ({
       position: "top-center",
       look: "minimal",
-      width: "340px",
+      width: 340,
       type: "loading",
     }),
     flow: {
@@ -79,7 +79,7 @@ export const SCENARIOS: readonly Scenario[] = [
     patch: () => ({
       position: "top-right",
       look: "solid",
-      width: "380px",
+      width: 380,
       type: "error",
       title: "Could not save changes",
       description: "The connection dropped. Your edits are still here.",
@@ -96,7 +96,7 @@ export const SCENARIOS: readonly Scenario[] = [
     patch: () => ({
       position: "bottom-center",
       look: "soft",
-      width: "380px",
+      width: 380,
       type: "warning",
       title: "You are offline",
       description: "We will sync when the connection is back.",
@@ -118,8 +118,8 @@ export const SCENARIOS: readonly Scenario[] = [
     icon: "i-tabler-stack-2",
     patch: () => ({
       position: "top-right",
-      width: "320px",
-      gap: "6px",
+      width: 320,
+      gap: 6,
       order: "oldest",
       type: "info",
       title: "New message",
@@ -143,7 +143,7 @@ export const SCENARIOS: readonly Scenario[] = [
     patch: () => ({
       position: "bottom-right",
       look: "terminal",
-      width: "280px",
+      width: 280,
       duration: 2500,
       type: "success",
       title: "Copied to clipboard",
@@ -165,7 +165,7 @@ export const SCENARIOS: readonly Scenario[] = [
     patch: () => ({
       position: "top-left",
       look: "minimal",
-      width: "380px",
+      width: 380,
       type: "default",
       title: "Anna: Lunch at 12?",
       description: "Tap reply to answer.",
@@ -185,8 +185,8 @@ export const SCENARIOS: readonly Scenario[] = [
     patch: () => ({
       position: "bottom-center",
       look: "soft",
-      offset: "24px",
-      width: "320px",
+      offset: 24,
+      width: 320,
       type: "success",
       title: "Added to cart",
       description: "Swipe down to close.",

@@ -9,12 +9,14 @@ listed per package; dates are release dates.
 
 - New `icon` option (global or per toast): replaces the type icon, including the loading spinner. A string renders as HTML (an emoji, text or an inline SVG, through `sanitizer`); renderers may accept components. New `ToastIcon` type.
 - A button `label` may be a renderer component as well as text.
+- Lengths accept numbers as pixels: `offset`, `gap`, `width`, button `gap` / `contentGap` and the size keys of `css` (`width: 360` → `"360px"`). The store normalizes them, so `getConfig()` and toast instances keep CSS strings. New `ToastLength` type and `toCssLength` helper.
 - New `css.bgImage` key (`--tf-toast-bg-image`) for gradients layered over `bg`.
 
 ### vue-toastflow
 
 - Renders `icon` (string as sanitized markup, or a Vue component) and component button labels; components are kept raw.
 - Toasts with different `width` in one stack: the stack is as wide as its widest toast (it used the newest toast's width and squeezed wider ones), and narrower toasts align to the stack's side.
+- A large `borderRadius` moves the floating close button in along the curve, so it stays on the card (radii up to 12px are unchanged).
 - A leaving toast keeps its own width and screen position instead of jumping to the stack width for a frame.
 
 ### Docs & site

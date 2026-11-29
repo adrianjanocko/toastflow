@@ -15,7 +15,14 @@ import type { ToastPosition, ToastType } from "toastflow-core";
 import { POSITIONS } from "~/composables/usePlayground";
 
 type Part =
-  "card" | "icon" | "title" | "description" | "close" | "buttons" | "timestamp";
+  | "card"
+  | "icon"
+  | "title"
+  | "description"
+  | "close"
+  | "buttons"
+  | "timestamp"
+  | "progress";
 type Hotspot = {
   part: Part;
   label: string;
@@ -33,7 +40,13 @@ const PARTS: { part: Part; selector: string; label: string }[] = [
   { part: "close", selector: ".tf-toast-close", label: "Close button" },
   { part: "buttons", selector: ".tf-toast-actions", label: "Buttons" },
   { part: "timestamp", selector: ".tf-toast-created-at", label: "Timestamp" },
+  { part: "progress", selector: ".tf-toast-progress", label: "Progress bar" },
 ];
+
+const PROGRESS_DIRECTIONS = [
+  { value: "right-to-left", label: "To the left" },
+  { value: "left-to-right", label: "To the right" },
+] as const;
 
 const BUTTON_LAYOUTS = [
   { value: "row", label: "Row" },
@@ -164,7 +177,10 @@ watch(
       v-show="state.containerId !== 'panel'"
       ref="holder"
       class="preview__holder"
-      :style="{ '--preview-width': state.width }"
+      :style="{
+        '--preview-width':
+          typeof state.width === 'number' ? `${state.width}px` : state.width,
+      }"
     >
       <div class="preview__toast" aria-hidden="true" inert>
         <Toast :toast="pg.previewToast.value" />
@@ -190,7 +206,7 @@ watch(
             :collision-padding="12"
           >
             <template v-if="spot.part === 'card'">
-              <UiField v-model="state.width" label="Width" input="text" />
+              <UiField v-model="state.width" label="Width" input="length" />
               <UiField label="Text alignment">
                 <UiSegmented
                   v-model="state.alignment"
@@ -270,20 +286,38 @@ watch(
                 <UiField
                   v-model="state.buttonsGap"
                   label="Gap"
-                  input="text"
-                  placeholder="5px"
+                  input="length"
+                  placeholder="5"
                 />
                 <UiField
                   v-model="state.buttonsContentGap"
                   label="Gap to text"
-                  input="text"
-                  placeholder="5px"
+                  input="length"
+                  placeholder="5"
                 />
               </div>
               <StudioCssFields group="buttons" />
               <p class="preview__popover-note">
                 Labels and actions live in Options, under Buttons.
               </p>
+            </template>
+
+            <template v-else-if="spot.part === 'progress'">
+              <UiField
+                v-model="state.duration"
+                label="Duration (ms)"
+                input="number"
+                :min="0"
+              />
+              <UiField label="Progress runs">
+                <UiSegmented
+                  v-model="state.progressAlignment"
+                  :options="PROGRESS_DIRECTIONS"
+                  label="Progress runs"
+                />
+              </UiField>
+              <UiSwitch v-model="state.progressBar" label="Show progress bar" />
+              <StudioCssFields group="progress" />
             </template>
 
             <template v-else-if="spot.part === 'timestamp'">
@@ -484,6 +518,12 @@ watch(
   transform: none !important;
 }
 
+/* Frozen at 70% so the bar and the track under it can both be styled. */
+.preview__toast .tf-toast-progress-bar {
+  animation: none !important;
+  transform: scaleX(0.7);
+}
+
 .preview__spot {
   position: absolute;
   z-index: 1;
@@ -519,7 +559,8 @@ watch(
   transition: opacity 100ms ease;
 }
 
-.preview__spot[data-part="card"] .preview__spot-label {
+.preview__spot[data-part="card"] .preview__spot-label,
+.preview__spot[data-part="progress"] .preview__spot-label {
   top: calc(100% + 6px);
   bottom: auto;
 }

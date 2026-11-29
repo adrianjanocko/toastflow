@@ -357,3 +357,33 @@ describe("onError store option", () => {
     expect(store.getState().toasts).toHaveLength(0);
   });
 });
+
+describe("numeric lengths", () => {
+  it("turns numbers into pixels for offset, gap, width and button gaps", () => {
+    const store = createToastStore({ offset: 24, gap: 6, width: 360 });
+    expect(store.getConfig()).toMatchObject({
+      offset: "24px",
+      gap: "6px",
+      width: "360px",
+    });
+
+    const id = store.show({
+      title: "x",
+      width: 300,
+      buttons: { gap: 4, contentGap: "0.5rem", buttons: [] },
+    });
+    const toast = store.getState().toasts.find((t) => t.id === id)!;
+    expect(toast.width).toBe("300px");
+    expect(toast.buttons).toMatchObject({ gap: "4px", contentGap: "0.5rem" });
+
+    store.update(id, { width: 420 });
+    expect(store.getState().toasts.find((t) => t.id === id)!.width).toBe(
+      "420px",
+    );
+  });
+
+  it("keeps string lengths as they are", () => {
+    const store = createToastStore({ width: "20rem" });
+    expect(store.getConfig().width).toBe("20rem");
+  });
+});

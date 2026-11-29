@@ -295,7 +295,7 @@ if (isHolidayMode) {
 
 .home__wrap {
   width: 100%;
-  max-width: 1760px;
+  max-width: var(--ui-container);
   margin: 0 auto;
   padding: 0 1rem;
 }
@@ -303,6 +303,13 @@ if (isHolidayMode) {
 @media (min-width: 640px) {
   .home__wrap {
     padding: 0 1.5rem;
+  }
+}
+
+/* Same gutters as the header and docs container (Nuxt UI lg:px-8). */
+@media (min-width: 1024px) {
+  .home__wrap {
+    padding: 0 2rem;
   }
 }
 

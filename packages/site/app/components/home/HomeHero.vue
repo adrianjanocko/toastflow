@@ -22,7 +22,9 @@ let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 const command = computed(() => COMMANDS[target.value]);
 
 async function copy() {
-  await navigator.clipboard?.writeText(command.value);
+  if (!(await copyToClipboard(command.value))) {
+    return;
+  }
   copied.value = true;
   clearTimeout(copiedTimer);
   copiedTimer = setTimeout(() => {
