@@ -156,6 +156,36 @@ Example: "Dark error with Retry" →
 Example: "spring sale, bottom center" →
 {"type":"custom","icon":"🌷","position":"bottom-center","title":"Spring sale is on","description":"Up to 30% off everything until Sunday.","css":{"bg":"#fdf2f8","borderColor":"#fbcfe8","titleColor":"#831843","descriptionColor":"#9d174d","iconColor":"#ec4899","progressBarBg":"#ec4899","progressBg":"#fce7f3","closeBg":"#fdf2f8","closeColor":"#9d174d","closeBorderColor":"#fbcfe8","borderRadius":"14px"}}`;
 
+const COLOR_IN_TEXT = /#[0-9a-f]{3,8}\b|(?:rgb|hsl|oklch)a?\([^)]*\)/i;
+
+function isSeeThrough(value: unknown): boolean {
+  if (typeof value !== "string" || !value.trim()) {
+    return true;
+  }
+  const v = value.trim().toLowerCase();
+  return (
+    v === "transparent" ||
+    v === "none" ||
+    /^#(?:[0-9a-f]{3}0|[0-9a-f]{6}00)$/.test(v) ||
+    /,\s*0(?:\.0+)?\s*\)$|\/\s*0(?:\.0+)?\s*\)$/.test(v)
+  );
+}
+
+// The close button sits half outside the toast, so it needs a solid color.
+// With a gradient the model sometimes leaves "bg" (and with it "closeBg")
+// transparent; fall back to the gradient's first color.
+function fillSolidBackgrounds(css: Record<string, unknown>): void {
+  if (isSeeThrough(css.bg) && typeof css.bgImage === "string") {
+    const first = COLOR_IN_TEXT.exec(css.bgImage)?.[0];
+    if (first) {
+      css.bg = first;
+    }
+  }
+  if (isSeeThrough(css.closeBg) && !isSeeThrough(css.bg)) {
+    css.closeBg = css.bg;
+  }
+}
+
 function parseSettings(text: string): Settings {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
@@ -231,6 +261,9 @@ Make this one clearly different while still matching the request: another palett
       !/font|typeface|serif|mono|code|terminal|retro|pixel/i.test(prompt)
     ) {
       delete css.fontFamily;
+    }
+    if (css) {
+      fillSolidBackgrounds(css);
     }
     if (!Object.keys(settings).length) {
       throw new Error("Empty answer");
