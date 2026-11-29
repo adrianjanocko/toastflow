@@ -203,8 +203,8 @@ export default defineAppConfig({
   header: {
     title: "Toastflow",
     logo: {
-      light: "/favicon.svg",
-      dark: "/favicon.svg",
+      light: "/logo-light.svg",
+      dark: "/logo-dark.svg",
       alt: "Toastflow",
       favicon: "/favicon.svg",
     },

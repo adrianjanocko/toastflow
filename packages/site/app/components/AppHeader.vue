@@ -28,7 +28,10 @@ function toggleColorMode() {
 
 <template>
   <UHeader
-    :ui="{ center: 'flex-1', container: 'max-w-[1600px]' }"
+    :ui="{
+      center: 'flex-1',
+      container: 'max-w-[1600px] lg:max-w-[min(1600px,92%)]',
+    }"
     :class="{ 'flex flex-col': subNavigationMode === 'header' }"
   >
     <AppHeaderCenter />

@@ -71,7 +71,7 @@ const FEATURES = [
   {
     icon: "i-tabler-feather",
     title: "Small and dependency-free",
-    text: "The core is about 6 kB gzipped with zero runtime dependencies. SSR-safe in Vue and Nuxt.",
+    text: "The core is about 4 kB gzipped with zero runtime dependencies, about 22 kB with the Vue renderer. SSR-safe in Vue and Nuxt.",
   },
   {
     icon: "i-tabler-palette",

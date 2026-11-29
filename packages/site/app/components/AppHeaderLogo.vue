@@ -8,7 +8,7 @@ const logoAlt = computed(
   () => appConfig.header?.logo?.alt || appConfig.header?.title || "Toastflow",
 );
 const logoClass = computed(() => [
-  "h-6 w-auto shrink-0",
+  "h-4.5 w-auto shrink-0",
   appConfig.header?.logo?.class,
 ]);
 const shouldShowLogo = computed(() => hasLogo.value && !logoFailed.value);

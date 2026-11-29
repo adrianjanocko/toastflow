@@ -57,7 +57,7 @@ async function copy() {
       Toast notifications for Vue and Nuxt
     </h1>
     <p class="hero__lead">
-      Accessible, typed, about 6 kB. Try it below and copy the code.
+      Accessible and typed. 4 kB core, 22 kB with Vue. Try it below.
     </p>
     <div class="hero__row">
       <div class="hero__command">
@@ -183,7 +183,7 @@ async function copy() {
 /* Small screens: two balanced lines instead of one long one. */
 @media (max-width: 850px) {
   .hero__lead {
-    max-width: 300px;
+    max-width: 360px;
     margin-inline: auto;
     text-wrap: balance;
   }
