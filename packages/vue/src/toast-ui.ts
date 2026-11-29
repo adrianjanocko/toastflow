@@ -30,16 +30,24 @@ type ToastSlotProps = Record<string, unknown>;
 type ToastButtonsPlacement = "left" | "right" | "top" | "bottom";
 
 export interface ToastUI {
+  /** Props for the outer wrapper (stack item, swipe and pointer handlers). */
   wrapperProps: ToastSlotProps;
+  /** Props for the toast element: role, labels, live region, classes and CSS variables. */
   rootProps: ToastSlotProps;
+  /** Props for the close button: click handler and aria-label. */
   closeProps: ToastSlotProps;
+  /** `wrapperProps` merged with your own props (classes and styles are combined). */
   getWrapperProps: (props?: ToastSlotProps) => ToastSlotProps;
+  /** `rootProps` merged with your own props. */
   getRootProps: (props?: ToastSlotProps) => ToastSlotProps;
+  /** `closeProps` merged with your own props. */
   getCloseProps: (props?: ToastSlotProps) => ToastSlotProps;
+  /** Props for one action button: click handling, dismiss rules and ARIA. */
   getButtonProps: (
     button: ToastButton,
     props?: ToastSlotProps,
   ) => ToastSlotProps;
+  /** Handlers to wire by hand when not using the prop helpers. */
   actions: {
     dismiss: () => void;
     pause: () => void;
@@ -54,6 +62,7 @@ export interface ToastUI {
     onPointerUp: (event: PointerEvent) => void;
     onPointerCancel: (event: PointerEvent) => void;
   };
+  /** Accessible role, live-region politeness and labels. */
   a11y: {
     role: string;
     ariaLive: string;
@@ -62,12 +71,14 @@ export interface ToastUI {
     toastLabel: string;
     createdAtLabel: string;
   };
+  /** Hover, bump, update and swipe flags. */
   state: {
     isHovered: boolean;
     isBumped: boolean;
     isUpdated: boolean;
     isSwipeEnabled: boolean;
   };
+  /** Class names the default renderer uses. */
   classes: {
     wrapper: string;
     root: Array<string | false | undefined>;
@@ -76,11 +87,13 @@ export interface ToastUI {
     close: string;
     buttons: Array<string | undefined>;
   };
+  /** Inline styles the default renderer uses (CSS variables included). */
   styles: {
     wrapper: CSSProperties;
     root: CSSProperties;
     progress: CSSProperties;
   };
+  /** Whether to show an icon, and what to render: a component or sanitized HTML. */
   icon: {
     show: boolean;
     component: Component;
@@ -89,6 +102,7 @@ export interface ToastUI {
     wrapperProps: ToastSlotProps;
     componentProps: ToastSlotProps;
   };
+  /** Timestamp visibility, placement and formatted text. */
   createdAt: {
     show: boolean;
     inline: boolean;
@@ -96,6 +110,7 @@ export interface ToastUI {
     formatted: string;
     ariaLabel: string;
   };
+  /** Resolved action buttons and props for their group. */
   buttons: {
     items: ToastButton[];
     has: boolean;
@@ -103,6 +118,7 @@ export interface ToastUI {
     groupProps: ToastSlotProps;
     getGroupProps: (props?: ToastSlotProps) => ToastSlotProps;
   };
+  /** Whether the progress bar shows, and props for its wrapper, track and bar. */
   progress: {
     show: boolean;
     key: number;
@@ -118,6 +134,7 @@ export interface ToastUI {
       progressAlignment: ToastInstance["progressAlignment"];
     };
   };
+  /** Where buttons and meta (timestamp) sit around the content. */
   layout: {
     hasOutsideButtons: boolean;
     showMetaLeft: boolean;

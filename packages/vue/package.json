@@ -40,7 +40,7 @@
     "build": "vite build && node ../../scripts/post-build.cjs --copy-styles src/styles.css dist/vue-toastflow.css",
     "prepack": "pnpm run build",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit"
   },
   "files": [
     "dist",
@@ -61,6 +61,7 @@
     "vite": "^8.4.0",
     "vite-plugin-dts": "^5.1.2",
     "vitest": "^5.1.2",
-    "vue": "^3.5.46"
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14"
   }
 }

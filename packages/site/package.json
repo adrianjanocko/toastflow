@@ -4,8 +4,9 @@
   "type": "module",
   "description": "Unified Toastflow docs and playground built with Nuxt and Docus.",
   "scripts": {
-    "dev": "nuxt dev",
-    "prebuild": "pnpm --filter toastflow-core build && pnpm --filter vue-toastflow build",
+    "api": "node scripts/extract-api.mjs",
+    "dev": "node scripts/extract-api.mjs && nuxt dev",
+    "prebuild": "pnpm --filter toastflow-core build && pnpm --filter vue-toastflow build && node scripts/extract-api.mjs",
     "build": "nuxt build",
     "preview": "nuxt preview",
     "typecheck:site": "nuxt typecheck"

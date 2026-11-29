@@ -19,5 +19,6 @@ jobs:
       - run: pnpm --filter toastflow-core --filter vue-toastflow --filter nuxt-toastflow -r typecheck
       - run: pnpm --filter toastflow-core --filter vue-toastflow -r test
       - run: pnpm --filter toastflow-core --filter vue-toastflow --filter nuxt-toastflow -r build
+      - run: node packages/site/scripts/extract-api.mjs --check
       - run: pnpm lint
       - run: pnpm format:check

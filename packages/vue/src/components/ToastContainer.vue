@@ -19,6 +19,7 @@ import type {
   ToastPosition,
   ToastStore,
 } from "toastflow-core";
+import { toCssLength } from "toastflow-core";
 import { toastStoreKey } from "../symbols";
 import { getToastStore } from "../toast";
 import {
@@ -192,8 +193,15 @@ function stackConfig(position: ToastPosition): ToastConfig {
   return stackConfigs.value[position] ?? { ...baseConfig, position };
 }
 
+// The store already turns numbers into px; this keeps the types honest.
+function cssLength(value: string | number): string {
+  return String(toCssLength(value));
+}
+
 function stackStyle(position: ToastPosition): Record<string, string> {
-  const { offset, width } = stackConfig(position);
+  const config = stackConfig(position);
+  const offset = cssLength(config.offset);
+  const width = cssLength(config.width);
   const responsiveMaxWidth = `calc(100vw - (${offset}) - (${offset}))`;
   // Lock the stack width, so it doesn't collapse when leaving items get absolute-positioned
   const style: Record<string, string> = {
@@ -346,12 +354,12 @@ function toPx(value: string | number, fallback: number): number {
 }
 
 function stackInnerStyle(position: ToastPosition): Record<string, string> {
-  return { gap: stackConfig(position).gap };
+  return { gap: cssLength(stackConfig(position).gap) };
 }
 
 function itemStyle(toast: ToastInstance): Record<string, string> {
   return {
-    width: toast.width,
+    width: cssLength(toast.width),
     maxWidth: "100%",
   };
 }

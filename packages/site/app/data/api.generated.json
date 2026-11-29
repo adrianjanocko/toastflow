@@ -1,0 +1,1290 @@
+{
+  "ToastEvent": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Payload emitted whenever the store dispatches a toast event.",
+    "default": null,
+    "members": [
+      {
+        "name": "id",
+        "kind": "property",
+        "type": "ToastId",
+        "optional": false,
+        "doc": "Id of the toast the event is about.",
+        "default": null
+      },
+      {
+        "name": "kind",
+        "kind": "property",
+        "type": "ToastEventKind",
+        "optional": false,
+        "doc": "What happened: `duplicate`, `timer-reset` or `update`.",
+        "default": null
+      }
+    ]
+  },
+  "ToastLoadingConfig": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Text and rendering options for the loading helper phases.",
+    "default": null,
+    "members": [
+      {
+        "name": "loading",
+        "kind": "property",
+        "type": "ToastContentInput",
+        "optional": false,
+        "doc": "Content shown while the work runs.",
+        "default": null
+      },
+      {
+        "name": "success",
+        "kind": "property",
+        "type": "ToastLoadingRender<T>",
+        "optional": false,
+        "doc": "Content once it resolves; a function receives the result.",
+        "default": null
+      },
+      {
+        "name": "error",
+        "kind": "property",
+        "type": "ToastLoadingRender<unknown>",
+        "optional": false,
+        "doc": "Content once it rejects; a function receives the error.",
+        "default": null
+      }
+    ]
+  },
+  "ToastAnimation": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "CSS class names used to animate toasts.",
+    "default": null,
+    "members": [
+      {
+        "name": "name",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Prefix of the enter, leave and move transition classes.",
+        "default": "\"Toastflow__animation\""
+      },
+      {
+        "name": "bump",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Class added when a duplicate bumps a visible toast.",
+        "default": "\"Toastflow__animation-bump\""
+      },
+      {
+        "name": "clearAll",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Class added to every toast during `dismissAll()`.",
+        "default": "\"Toastflow__animation-clearAll\""
+      },
+      {
+        "name": "update",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Class added when a toast is updated in place.",
+        "default": "\"Toastflow__animation-update\""
+      }
+    ]
+  },
+  "ToastContext": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Minimal context shared with lifecycle and click callbacks.",
+    "default": null,
+    "members": [
+      {
+        "name": "id",
+        "kind": "property",
+        "type": "ToastId",
+        "optional": false,
+        "doc": "Toast id.",
+        "default": null
+      },
+      {
+        "name": "position",
+        "kind": "property",
+        "type": "ToastPosition",
+        "optional": false,
+        "doc": "Stack the toast is in.",
+        "default": null
+      },
+      {
+        "name": "type",
+        "kind": "property",
+        "type": "ToastType",
+        "optional": false,
+        "doc": "Toast type.",
+        "default": null
+      },
+      {
+        "name": "title",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Title text.",
+        "default": null
+      },
+      {
+        "name": "description",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Description text.",
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "kind": "property",
+        "type": "number",
+        "optional": false,
+        "doc": "Creation time in ms since the epoch.",
+        "default": null
+      },
+      {
+        "name": "containerId",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Target container, when the toast has one.",
+        "default": null
+      }
+    ]
+  },
+  "ToastButtonBase": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "",
+    "default": null,
+    "members": [
+      {
+        "name": "id",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Stable key for renderers.",
+        "default": null
+      },
+      {
+        "name": "ariaLabel",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Accessible label; set it when the button has no text (icon or HTML content).",
+        "default": null
+      },
+      {
+        "name": "className",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Extra CSS class.",
+        "default": null
+      },
+      {
+        "name": "dismissOnClick",
+        "kind": "property",
+        "type": "boolean",
+        "optional": true,
+        "doc": "Dismiss the toast before `onClick` runs.",
+        "default": "false"
+      },
+      {
+        "name": "dismissAfterClick",
+        "kind": "property",
+        "type": "boolean",
+        "optional": true,
+        "doc": "Dismiss the toast after `onClick` runs. Ignored when `dismissOnClick` is also set; the toast is dismissed once.",
+        "default": "false"
+      },
+      {
+        "name": "onClick",
+        "kind": "method",
+        "type": "(ctx: ToastContext, event: MouseEvent) => void",
+        "optional": true,
+        "doc": "Click handler.",
+        "default": null
+      }
+    ]
+  },
+  "ToastButtonText": {
+    "source": "packages/core/src/types.ts",
+    "extends": [
+      "ToastButtonBase"
+    ],
+    "doc": "",
+    "default": null,
+    "members": [
+      {
+        "name": "label",
+        "kind": "property",
+        "type": "string | object",
+        "optional": false,
+        "doc": "Plain text, or a renderer component (vue-toastflow: a Vue component, e.g. `markRaw(StarIcon)`; set `ariaLabel` when it has no text). The toast `icon` takes the [same kinds of values](https://www.toastflow.top/docs/api/configuration#icons-and-button-content).",
+        "default": null
+      },
+      {
+        "name": "html",
+        "kind": "property",
+        "type": "never",
+        "optional": true,
+        "doc": "Not allowed together with `label`.",
+        "default": null
+      }
+    ]
+  },
+  "ToastButtonHtml": {
+    "source": "packages/core/src/types.ts",
+    "extends": [
+      "ToastButtonBase"
+    ],
+    "doc": "",
+    "default": null,
+    "members": [
+      {
+        "name": "html",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Button content as HTML, always rendered as HTML (`supportHtml` only applies to title and description). Passed through `sanitizer` when one is set.",
+        "default": null
+      },
+      {
+        "name": "label",
+        "kind": "property",
+        "type": "never",
+        "optional": true,
+        "doc": "Not allowed together with `html`.",
+        "default": null
+      }
+    ]
+  },
+  "ToastButtonsConfig": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Button group configuration for a toast.",
+    "default": null,
+    "members": [
+      {
+        "name": "alignment",
+        "kind": "property",
+        "type": "ToastButtonsAlignment",
+        "optional": true,
+        "doc": "Placement of the button group around the toast content.",
+        "default": "\"bottom-right\""
+      },
+      {
+        "name": "layout",
+        "kind": "property",
+        "type": "ToastButtonsLayout",
+        "optional": true,
+        "doc": "Button stack direction.",
+        "default": "\"row\""
+      },
+      {
+        "name": "buttons",
+        "kind": "property",
+        "type": "ToastButton[]",
+        "optional": true,
+        "doc": "Buttons to render in the group.",
+        "default": "[]"
+      },
+      {
+        "name": "gap",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "Gap between individual buttons.",
+        "default": "\"calc(var(--tf-toast-gap) / 2)\""
+      },
+      {
+        "name": "contentGap",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "Spacing between the button group and the toast content.",
+        "default": "\"calc(var(--tf-toast-gap) / 2)\""
+      }
+    ]
+  },
+  "ToastConfig": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Global configuration that shapes how toasts look and behave.",
+    "default": null,
+    "members": [
+      {
+        "name": "offset",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": false,
+        "doc": "Distance from the viewport edge.",
+        "default": "\"16px\""
+      },
+      {
+        "name": "gap",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": false,
+        "doc": "Gap between toasts in the same stack.",
+        "default": "\"8px\""
+      },
+      {
+        "name": "zIndex",
+        "kind": "property",
+        "type": "number",
+        "optional": false,
+        "doc": "z-index of the toast container.",
+        "default": "9999"
+      },
+      {
+        "name": "width",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": false,
+        "doc": "Toast width.",
+        "default": "\"350px\""
+      },
+      {
+        "name": "overflowScroll",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Scroll the stack when it grows taller than the viewport.",
+        "default": "false"
+      },
+      {
+        "name": "containerId",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Render the toast only in the `<ToastContainer>` with this `id`; toasts without one render only in containers without an `id` ([details](https://www.toastflow.top/docs/vue/multiple-containers)).",
+        "default": null
+      },
+      {
+        "name": "duration",
+        "kind": "property",
+        "type": "number",
+        "optional": false,
+        "doc": "Auto-dismiss delay in ms; `Infinity` or `0` keeps the toast until it is dismissed.",
+        "default": "5000"
+      },
+      {
+        "name": "maxVisible",
+        "kind": "property",
+        "type": "number",
+        "optional": false,
+        "doc": "Visible toasts per position; extra ones are evicted (or queued with `queue`). `<= 0` means no cap; fractions are floored and non-finite values fall back to the default.",
+        "default": "5"
+      },
+      {
+        "name": "queue",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Queue overflowing toasts instead of evicting them.",
+        "default": "false"
+      },
+      {
+        "name": "position",
+        "kind": "property",
+        "type": "ToastPosition",
+        "optional": false,
+        "doc": "Viewport anchor for the stack.",
+        "default": "\"top-right\""
+      },
+      {
+        "name": "alignment",
+        "kind": "property",
+        "type": "ToastAlignment",
+        "optional": false,
+        "doc": "Text direction inside the toast body.",
+        "default": "\"left\""
+      },
+      {
+        "name": "progressAlignment",
+        "kind": "property",
+        "type": "ToastProgressAlignment",
+        "optional": false,
+        "doc": "Direction the progress bar shrinks in.",
+        "default": "\"right-to-left\""
+      },
+      {
+        "name": "preventDuplicates",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Skip a toast identical to a visible one (same container, position, type, title and description).",
+        "default": "false"
+      },
+      {
+        "name": "order",
+        "kind": "property",
+        "type": "ToastOrder",
+        "optional": false,
+        "doc": "Where new toasts go in the stack, and which end is evicted first.",
+        "default": "\"newest\""
+      },
+      {
+        "name": "progressBar",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Show a progress bar for finite durations.",
+        "default": "true"
+      },
+      {
+        "name": "pauseOnHover",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Pause the timer on hover or touch.",
+        "default": "true"
+      },
+      {
+        "name": "pauseStrategy",
+        "kind": "property",
+        "type": "PauseStrategy",
+        "optional": false,
+        "doc": "`\"resume\"` continues the remaining time, `\"reset\"` restarts the full duration.",
+        "default": "\"resume\""
+      },
+      {
+        "name": "animation",
+        "kind": "property",
+        "type": "Partial<ToastAnimation>",
+        "optional": false,
+        "doc": "CSS animation class overrides for various toast transitions.",
+        "default": "{ name: \"Toastflow__animation\", bump: \"Toastflow__animation-bump\", clearAll: \"Toastflow__animation-clearAll\", update: \"Toastflow__animation-update\" }"
+      },
+      {
+        "name": "closeButton",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Show the floating close button.",
+        "default": "true"
+      },
+      {
+        "name": "showIcon",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Show the type icon.",
+        "default": "true"
+      },
+      {
+        "name": "icon",
+        "kind": "property",
+        "type": "ToastIcon",
+        "optional": true,
+        "doc": "Replaces the type icon, including the loading spinner. A string renders as HTML (an emoji, text or an inline `<svg>`) through `sanitizer` when one is set, so pass trusted markup. Renderers may accept a component (vue-toastflow: `markRaw(GiftIcon)`). `showIcon: false` still hides it.",
+        "default": "the icon of the toast type"
+      },
+      {
+        "name": "closeOnClick",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Dismiss the toast when its body is clicked.",
+        "default": "false"
+      },
+      {
+        "name": "swipeToDismiss",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Dismiss the toast with a swipe or drag.",
+        "default": "false"
+      },
+      {
+        "name": "swipeDirection",
+        "kind": "property",
+        "type": "ToastSwipeDirection | ToastSwipeDirection[]",
+        "optional": false,
+        "doc": "Direction(s) a toast can be swiped away in, e.g. `\"up\"` or `[\"left\", \"right\"]`. Unknown values are ignored.",
+        "default": "\"right\""
+      },
+      {
+        "name": "buttons",
+        "kind": "property",
+        "type": "ToastButtonsConfig",
+        "optional": true,
+        "doc": "Optional action buttons rendered inside a toast.",
+        "default": null
+      },
+      {
+        "name": "css",
+        "kind": "property",
+        "type": "ToastCSSOverrides",
+        "optional": true,
+        "doc": "CSS variable overrides (`bg`, `color`, `accentColor`, …), global or per toast; per-toast values merge over global ones ([details](https://www.toastflow.top/docs/global/styling)).",
+        "default": null
+      },
+      {
+        "name": "supportHtml",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Allow HTML in title and description; use trusted content only.",
+        "default": "false"
+      },
+      {
+        "name": "sanitizer",
+        "kind": "property",
+        "type": "(html: string) => string",
+        "optional": true,
+        "doc": "Sanitizes HTML (`supportHtml`, button `html`, string `icon`) before it renders, e.g. with DOMPurify ([details](https://www.toastflow.top/docs/global/styling#sanitizer-hook)).",
+        "default": null
+      },
+      {
+        "name": "showCreatedAt",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Show a timestamp badge on the toast.",
+        "default": "false"
+      },
+      {
+        "name": "createdAtFormatter",
+        "kind": "property",
+        "type": "(createdAt: number) => string",
+        "optional": false,
+        "doc": "Formats the timestamp ([details](https://www.toastflow.top/docs/api/configuration#timestamps)).",
+        "default": "locale time formatter with ISO fallback"
+      },
+      {
+        "name": "onMount",
+        "kind": "method",
+        "type": "(ctx: ToastContext) => void",
+        "optional": true,
+        "doc": "Called once, when the toast first becomes visible. A queued toast mounts when it leaves the queue; a toast moved back into a queue by `update()` does not mount again.",
+        "default": null
+      },
+      {
+        "name": "onUnmount",
+        "kind": "method",
+        "type": "(ctx: ToastContext) => void",
+        "optional": true,
+        "doc": "Called once after a mounted toast is removed from state, including one dismissed while parked in a queue. Never called for a toast that was never visible.",
+        "default": null
+      },
+      {
+        "name": "onClick",
+        "kind": "method",
+        "type": "(ctx: ToastContext, event: MouseEvent) => void",
+        "optional": true,
+        "doc": "Called when the toast body is clicked.",
+        "default": null
+      },
+      {
+        "name": "onClose",
+        "kind": "method",
+        "type": "(ctx: ToastContext) => void",
+        "optional": true,
+        "doc": "Called right before the toast starts leaving.",
+        "default": null
+      }
+    ]
+  },
+  "ToastCSSOverrides": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Per-toast CSS variable overrides applied as inline styles. Use `accentColor` as a shorthand to set text, title, description, and progress bar colors in one go. Individual properties always win over the shorthand.",
+    "default": null,
+    "members": [
+      {
+        "name": "accentColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Sets `color`, `titleColor`, `descriptionColor`, and `progressBarBg` at once. Individual properties listed below override the shorthand.",
+        "default": null
+      },
+      {
+        "name": "iconColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Overrides the icon SVG color. `--tf-toast-icon-color`",
+        "default": null
+      },
+      {
+        "name": "bg",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-bg`",
+        "default": null
+      },
+      {
+        "name": "bgImage",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Layered over `bg`, e.g. a `linear-gradient(...)`. `bg` stays the solid color the close button, action buttons and timestamp default to. `--tf-toast-bg-image`",
+        "default": null
+      },
+      {
+        "name": "color",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-color` — also cascades to `titleColor` and `descriptionColor` when those are not explicitly set, because accent classes pin them to type-specific values that would otherwise ignore a plain `color` override.",
+        "default": null
+      },
+      {
+        "name": "borderColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-border-color`",
+        "default": null
+      },
+      {
+        "name": "borderRadius",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-border-radius`",
+        "default": null
+      },
+      {
+        "name": "borderWidth",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-border-width`",
+        "default": null
+      },
+      {
+        "name": "padding",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-padding`",
+        "default": null
+      },
+      {
+        "name": "fontFamily",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-font-family`",
+        "default": null
+      },
+      {
+        "name": "gap",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-gap`",
+        "default": null
+      },
+      {
+        "name": "titleColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-title-color`",
+        "default": null
+      },
+      {
+        "name": "titleFontSize",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-title-font-size`",
+        "default": null
+      },
+      {
+        "name": "titleFontWeight",
+        "kind": "property",
+        "type": "string | number",
+        "optional": true,
+        "doc": "`--tf-toast-title-font-weight`",
+        "default": null
+      },
+      {
+        "name": "titleLineHeight",
+        "kind": "property",
+        "type": "string | number",
+        "optional": true,
+        "doc": "`--tf-toast-title-line-height`",
+        "default": null
+      },
+      {
+        "name": "descriptionColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-description-color`",
+        "default": null
+      },
+      {
+        "name": "descriptionFontSize",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-description-font-size`",
+        "default": null
+      },
+      {
+        "name": "descriptionLineHeight",
+        "kind": "property",
+        "type": "string | number",
+        "optional": true,
+        "doc": "`--tf-toast-description-line-height`",
+        "default": null
+      },
+      {
+        "name": "iconSize",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-icon-size`",
+        "default": null
+      },
+      {
+        "name": "progressBarBg",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-progress-bar-bg`",
+        "default": null
+      },
+      {
+        "name": "progressBg",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-progress-bg`",
+        "default": null
+      },
+      {
+        "name": "progressHeight",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-progress-height`",
+        "default": null
+      },
+      {
+        "name": "closeBg",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-close-bg`",
+        "default": null
+      },
+      {
+        "name": "closeColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-close-color`",
+        "default": null
+      },
+      {
+        "name": "closeBorderColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-close-border-color`",
+        "default": null
+      },
+      {
+        "name": "closeSize",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-close-size`",
+        "default": null
+      },
+      {
+        "name": "closeIconSize",
+        "kind": "property",
+        "type": "ToastLength",
+        "optional": true,
+        "doc": "`--tf-toast-close-icon-size`",
+        "default": null
+      },
+      {
+        "name": "buttonBg",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-button-bg`",
+        "default": null
+      },
+      {
+        "name": "buttonColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-button-color`",
+        "default": null
+      },
+      {
+        "name": "buttonBorderColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-button-border-color`",
+        "default": null
+      },
+      {
+        "name": "createdAtColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-created-at-color`",
+        "default": null
+      },
+      {
+        "name": "createdAtBg",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-created-at-bg`",
+        "default": null
+      },
+      {
+        "name": "createdAtBorderColor",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "`--tf-toast-created-at-border-color`",
+        "default": null
+      }
+    ]
+  },
+  "ToastOptions": {
+    "source": "packages/core/src/types.ts",
+    "extends": [
+      "ToastConfig"
+    ],
+    "doc": "Fully resolved options applied to a toast instance.",
+    "default": null,
+    "members": [
+      {
+        "name": "type",
+        "kind": "property",
+        "type": "ToastType",
+        "optional": false,
+        "doc": "Toast type; picks the icon and colors.",
+        "default": "\"default\""
+      },
+      {
+        "name": "title",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Title text. `title` or `description` must be non-empty.",
+        "default": null
+      },
+      {
+        "name": "description",
+        "kind": "property",
+        "type": "string",
+        "optional": false,
+        "doc": "Description text.",
+        "default": null
+      },
+      {
+        "name": "theme",
+        "kind": "property",
+        "type": "string",
+        "optional": true,
+        "doc": "Accent class for the renderer: `\"brand\"` → `tf-toast-accent--brand` ([details](https://www.toastflow.top/docs/global/styling#the-three-levels)).",
+        "default": null
+      }
+    ]
+  },
+  "ToastInstance": {
+    "source": "packages/core/src/types.ts",
+    "extends": [
+      "ToastOptions"
+    ],
+    "doc": "Concrete toast stored in state, including timing metadata.",
+    "default": null,
+    "members": [
+      {
+        "name": "id",
+        "kind": "property",
+        "type": "ToastId",
+        "optional": false,
+        "doc": "Unique toast id.",
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "kind": "property",
+        "type": "number",
+        "optional": false,
+        "doc": "Creation time in ms since the epoch.",
+        "default": null
+      },
+      {
+        "name": "phase",
+        "kind": "property",
+        "type": "ToastPhase",
+        "optional": false,
+        "doc": "Lifecycle marker: `enter`, `leaving` or `clear-all`.",
+        "default": null
+      }
+    ]
+  },
+  "ToastState": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Shape of the store's current state.",
+    "default": null,
+    "members": [
+      {
+        "name": "toasts",
+        "kind": "property",
+        "type": "ToastInstance[]",
+        "optional": false,
+        "doc": "Visible toasts, including ones that are entering or leaving.",
+        "default": null
+      },
+      {
+        "name": "queue",
+        "kind": "property",
+        "type": "ToastInstance[]",
+        "optional": false,
+        "doc": "Queued toasts waiting for a free slot (`queue: true`).",
+        "default": null
+      }
+    ]
+  },
+  "ToastStoreOptions": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Store-level options (not per toast).",
+    "default": null,
+    "members": [
+      {
+        "name": "onError",
+        "kind": "property",
+        "type": "ToastErrorHandler",
+        "optional": true,
+        "doc": "Handle errors thrown by lifecycle hooks, listeners and loading resolvers. Route them to your error tracker, or pass a no-op to silence them.",
+        "default": "logs with `console.error`"
+      }
+    ]
+  },
+  "ToastStore": {
+    "source": "packages/core/src/types.ts",
+    "extends": [],
+    "doc": "Public API for interacting with the toast store.",
+    "default": null,
+    "members": [
+      {
+        "name": "getState",
+        "kind": "method",
+        "type": "() => ToastState",
+        "optional": false,
+        "doc": "Current state snapshot.",
+        "default": null
+      },
+      {
+        "name": "subscribe",
+        "kind": "method",
+        "type": "(listener: (state: ToastState) => void) => () => void",
+        "optional": false,
+        "doc": "Listen to state changes; emits the current state right away. Returns an unsubscribe function.",
+        "default": null
+      },
+      {
+        "name": "subscribeEvents",
+        "kind": "method",
+        "type": "(listener: (event: ToastEvent) => void) => () => void",
+        "optional": false,
+        "doc": "Listen to one-off events (duplicates, timer resets, updates) ([details](https://www.toastflow.top/docs/api/events)). Returns an unsubscribe function.",
+        "default": null
+      },
+      {
+        "name": "show",
+        "kind": "method",
+        "type": "(options: ToastShowInput) => ToastId | (content: string | ToastTextInput | ToastShowInput, options?: ToastShowOptions) => ToastId",
+        "optional": false,
+        "doc": "Create a toast and return its id. The first argument is a title string, a `{ title, description }` object or a full payload; the optional second one adds options.",
+        "default": null
+      },
+      {
+        "name": "update",
+        "kind": "method",
+        "type": "(id: ToastId, options: ToastUpdateInput) => void",
+        "optional": false,
+        "doc": "Patch an existing toast in place.",
+        "default": null
+      },
+      {
+        "name": "dismiss",
+        "kind": "method",
+        "type": "(id: ToastId) => void",
+        "optional": false,
+        "doc": "Dismiss one toast.",
+        "default": null
+      },
+      {
+        "name": "dismissAll",
+        "kind": "method",
+        "type": "(filter?: { containerId?: string }) => void",
+        "optional": false,
+        "doc": "Dismiss all visible and queued toasts; `{ containerId }` limits it to one container (`undefined` = the default container).",
+        "default": null
+      },
+      {
+        "name": "pause",
+        "kind": "method",
+        "type": "(id: ToastId) => void",
+        "optional": false,
+        "doc": "Pause the timer of one toast.",
+        "default": null
+      },
+      {
+        "name": "resume",
+        "kind": "method",
+        "type": "(id: ToastId) => void",
+        "optional": false,
+        "doc": "Resume the timer of one toast, following `pauseStrategy`.",
+        "default": null
+      },
+      {
+        "name": "pauseQueue",
+        "kind": "method",
+        "type": "() => void",
+        "optional": false,
+        "doc": "Pause queue processing; queued toasts wait until it resumes.",
+        "default": null
+      },
+      {
+        "name": "resumeQueue",
+        "kind": "method",
+        "type": "() => void",
+        "optional": false,
+        "doc": "Resume queue processing.",
+        "default": null
+      },
+      {
+        "name": "getConfig",
+        "kind": "method",
+        "type": "() => ToastConfig",
+        "optional": false,
+        "doc": "Resolved global config.",
+        "default": null
+      },
+      {
+        "name": "loading",
+        "kind": "method",
+        "type": "<T>(input: ToastLoadingInput<T>, config: ToastLoadingConfig<T>) => ToastLoadingResult<T>",
+        "optional": false,
+        "doc": "Bind async work to a loading toast that turns into success or error ([details](https://www.toastflow.top/docs/api/actions#loading-helper)). Returns the promise with a `toastId`.",
+        "default": null
+      },
+      {
+        "name": "destroy",
+        "kind": "method",
+        "type": "() => void",
+        "optional": false,
+        "doc": "Cancel all timers, clear state and queue, and drop every listener. The store must not be used afterwards ([details](https://www.toastflow.top/docs/headless/core-store#teardown)). Not on the Vue `toast` object.",
+        "default": null
+      }
+    ]
+  },
+  "ToastUI": {
+    "source": "packages/vue/src/toast-ui.ts",
+    "extends": [],
+    "doc": "",
+    "default": null,
+    "members": [
+      {
+        "name": "wrapperProps",
+        "kind": "property",
+        "type": "ToastSlotProps",
+        "optional": false,
+        "doc": "Props for the outer wrapper (stack item, swipe and pointer handlers).",
+        "default": null
+      },
+      {
+        "name": "rootProps",
+        "kind": "property",
+        "type": "ToastSlotProps",
+        "optional": false,
+        "doc": "Props for the toast element: role, labels, live region, classes and CSS variables.",
+        "default": null
+      },
+      {
+        "name": "closeProps",
+        "kind": "property",
+        "type": "ToastSlotProps",
+        "optional": false,
+        "doc": "Props for the close button: click handler and aria-label.",
+        "default": null
+      },
+      {
+        "name": "getWrapperProps",
+        "kind": "property",
+        "type": "(props?: ToastSlotProps) => ToastSlotProps",
+        "optional": false,
+        "doc": "`wrapperProps` merged with your own props (classes and styles are combined).",
+        "default": null
+      },
+      {
+        "name": "getRootProps",
+        "kind": "property",
+        "type": "(props?: ToastSlotProps) => ToastSlotProps",
+        "optional": false,
+        "doc": "`rootProps` merged with your own props.",
+        "default": null
+      },
+      {
+        "name": "getCloseProps",
+        "kind": "property",
+        "type": "(props?: ToastSlotProps) => ToastSlotProps",
+        "optional": false,
+        "doc": "`closeProps` merged with your own props.",
+        "default": null
+      },
+      {
+        "name": "getButtonProps",
+        "kind": "property",
+        "type": "( button: ToastButton, props?: ToastSlotProps, ) => ToastSlotProps",
+        "optional": false,
+        "doc": "Props for one action button: click handling, dismiss rules and ARIA.",
+        "default": null
+      },
+      {
+        "name": "actions",
+        "kind": "property",
+        "type": "{ dismiss: () => void; pause: () => void; resume: () => void; onClick: (event: MouseEvent) => void; onCloseClick: () => void; onButtonClick: (button: ToastButton, event: MouseEvent) => void; onMouseEnter: () => void; onMouseLeave: () => void; onPointerDown: (event: PointerEvent) => void; onPointerMove: (event: PointerEvent) => void; onPointerUp: (event: PointerEvent) => void; onPointerCancel: (event: PointerEvent) => void; }",
+        "optional": false,
+        "doc": "Handlers to wire by hand when not using the prop helpers.",
+        "default": null
+      },
+      {
+        "name": "a11y",
+        "kind": "property",
+        "type": "{ role: string; ariaLive: string; titleLabel: string; descriptionLabel: string; toastLabel: string; createdAtLabel: string; }",
+        "optional": false,
+        "doc": "Accessible role, live-region politeness and labels.",
+        "default": null
+      },
+      {
+        "name": "state",
+        "kind": "property",
+        "type": "{ isHovered: boolean; isBumped: boolean; isUpdated: boolean; isSwipeEnabled: boolean; }",
+        "optional": false,
+        "doc": "Hover, bump, update and swipe flags.",
+        "default": null
+      },
+      {
+        "name": "classes",
+        "kind": "property",
+        "type": "{ wrapper: string; root: Array<string | false | undefined>; accent: string; icon: string; close: string; buttons: Array<string | undefined>; }",
+        "optional": false,
+        "doc": "Class names the default renderer uses.",
+        "default": null
+      },
+      {
+        "name": "styles",
+        "kind": "property",
+        "type": "{ wrapper: CSSProperties; root: CSSProperties; progress: CSSProperties; }",
+        "optional": false,
+        "doc": "Inline styles the default renderer uses (CSS variables included).",
+        "default": null
+      },
+      {
+        "name": "icon",
+        "kind": "property",
+        "type": "{ show: boolean; component: Component; /** Sanitized markup when `icon` is a string; render it with v-html. */ html: string | null; wrapperProps: ToastSlotProps; componentProps: ToastSlotProps; }",
+        "optional": false,
+        "doc": "Whether to show an icon, and what to render: a component or sanitized HTML.",
+        "default": null
+      },
+      {
+        "name": "createdAt",
+        "kind": "property",
+        "type": "{ show: boolean; inline: boolean; floating: boolean; formatted: string; ariaLabel: string; }",
+        "optional": false,
+        "doc": "Timestamp visibility, placement and formatted text.",
+        "default": null
+      },
+      {
+        "name": "buttons",
+        "kind": "property",
+        "type": "{ items: ToastButton[]; has: boolean; placement: ToastButtonsPlacement; groupProps: ToastSlotProps; getGroupProps: (props?: ToastSlotProps) => ToastSlotProps; }",
+        "optional": false,
+        "doc": "Resolved action buttons and props for their group.",
+        "default": null
+      },
+      {
+        "name": "progress",
+        "kind": "property",
+        "type": "{ show: boolean; key: number; wrapperProps: ToastSlotProps; trackProps: ToastSlotProps; barProps: ToastSlotProps; getWrapperProps: (props?: ToastSlotProps) => ToastSlotProps; getTrackProps: (props?: ToastSlotProps) => ToastSlotProps; getBarProps: (props?: ToastSlotProps) => ToastSlotProps; componentProps: { key: number; type: ToastType; progressAlignment: ToastInstance[\"progressAlignment\"]; }; }",
+        "optional": false,
+        "doc": "Whether the progress bar shows, and props for its wrapper, track and bar.",
+        "default": null
+      },
+      {
+        "name": "layout",
+        "kind": "property",
+        "type": "{ hasOutsideButtons: boolean; showMetaLeft: boolean; showMetaRight: boolean; showMetaTop: boolean; showMetaBottom: boolean; }",
+        "optional": false,
+        "doc": "Where buttons and meta (timestamp) sit around the content.",
+        "default": null
+      }
+    ]
+  },
+  "NuxtToastflowOptions": {
+    "source": "packages/nuxt/src/module.ts",
+    "extends": [],
+    "doc": "",
+    "default": null,
+    "members": [
+      {
+        "name": "config",
+        "kind": "property",
+        "type": "Partial<ToastConfig>",
+        "optional": false,
+        "doc": "Global Toastflow config passed to createToastflow.",
+        "default": "{}"
+      },
+      {
+        "name": "css",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Automatically include Toastflow CSS.",
+        "default": "true"
+      },
+      {
+        "name": "componentName",
+        "kind": "property",
+        "type": "string | false",
+        "optional": false,
+        "doc": "Auto-register ToastContainer under this name. Set false to disable.",
+        "default": "\"ToastContainer\""
+      },
+      {
+        "name": "components",
+        "kind": "property",
+        "type": "boolean",
+        "optional": false,
+        "doc": "Auto-register the remaining vue-toastflow components (Toast, ToastProgress, and the icon components) under their export names. Set false if any name collides with your own components — they stay importable from \"nuxt-toastflow/runtime\".",
+        "default": "true"
+      }
+    ]
+  }
+}

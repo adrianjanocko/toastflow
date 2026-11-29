@@ -25,6 +25,7 @@ listed per package; dates are release dates.
 - One design system for the home page and the docs: Schibsted Grotesk + JetBrains Mono, logo palette, Tabler icons everywhere, own components built on Reka UI.
 - The docs header, search and AI assistant are shared with the home page.
 - Toast styles are server-rendered (no unstyled flash before hydration); code highlighting is server-rendered too.
+- API reference fields (names, types, descriptions, defaults) come from the JSDoc in the type sources; `pnpm --filter toastflow-site api` regenerates them and CI fails when they are stale, when a documented default differs from the store, or when the playground misses a `css` key.
 
 ## 1.4.0-beta.1 — beta: toastflow-core 1.4.0-beta.1 · vue-toastflow 1.4.0-beta.1 · nuxt-toastflow 1.1.1-beta.1
 

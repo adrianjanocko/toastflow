@@ -11,22 +11,23 @@ import {
 
 export interface NuxtToastflowOptions {
   /**
-   * Global Toastflow config passed to createToastflow.
+   * Global Toastflow config passed to createToastflow. (Default: {})
    */
   config: Partial<ToastConfig>;
   /**
-   * Automatically include Toastflow CSS.
+   * Automatically include Toastflow CSS. (Default: true)
    */
   css: boolean;
   /**
    * Auto-register ToastContainer under this name. Set false to disable.
+   * (Default: "ToastContainer")
    */
   componentName: string | false;
   /**
    * Auto-register the remaining vue-toastflow components (Toast,
    * ToastProgress, and the icon components) under their export names.
    * Set false if any name collides with your own components — they stay
-   * importable from "nuxt-toastflow/runtime".
+   * importable from "nuxt-toastflow/runtime". (Default: true)
    */
   components: boolean;
 }
