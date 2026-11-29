@@ -31,7 +31,7 @@ const isHolidayMode = seasonalMode === "holiday";
 const siteUrl = "https://www.toastflow.top/";
 const siteTitle = "Toast Notifications for Vue and Nuxt | Toastflow";
 const siteDescription =
-  "Toastflow is an accessible toast notification library for Vue 3 and Nuxt. Try positions, timers, looks and actions live, then copy the code.";
+  "Toastflow is an accessible, typed toast notification library for Vue 3 and Nuxt with queues, loading toasts, action buttons, CSS theming and a headless core.";
 const siteImage = "https://www.toastflow.top/banner.png";
 
 const INSTALL = {
@@ -125,8 +125,8 @@ useSeoMeta({
   ogTitle: siteTitle,
   ogDescription: siteDescription,
   ogImage: siteImage,
-  ogImageWidth: 1252,
-  ogImageHeight: 679,
+  ogImageWidth: 2400,
+  ogImageHeight: 1254,
   twitterCard: "summary_large_image",
   twitterTitle: siteTitle,
   twitterDescription: siteDescription,
@@ -157,7 +157,7 @@ useHead({
         url: siteUrl,
         image: siteImage,
         description:
-          "Accessible, customizable toast notification library for Vue 3 and Nuxt with CSS-first theming, queue management, and headless mode.",
+          "Accessible, typed toast notification library for Vue 3 and Nuxt with queues, loading toasts, action buttons, CSS-first theming, and a headless core.",
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         softwareVersion: libVersion,
         license: "https://opensource.org/licenses/MIT",
@@ -171,7 +171,7 @@ useHead({
         ],
         author: {
           "@type": "Person",
-          name: "Adrian Janočko",
+          name: "Adrián Janočko",
           url: "https://www.linkedin.com/in/adrianjanocko",
         },
       }),
