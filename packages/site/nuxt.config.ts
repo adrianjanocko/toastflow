@@ -374,11 +374,11 @@ export default defineNuxtConfig({
     domain: "https://www.toastflow.top",
     title: "Toastflow",
     description:
-      "Accessible toast notifications for Vue, Nuxt, and headless apps.",
+      "Toastflow is an open-source (MIT) toast notification library for Vue 3 and Nuxt 3/4. Packages: toastflow-core (framework-agnostic store, about 4 kB min+gzip, no dependencies), vue-toastflow (Vue renderer, about 22 kB with the core) and nuxt-toastflow (Nuxt module with auto-imports). Features: typed API, queues per position, loading toasts, action buttons, duplicate prevention, swipe to dismiss, multiple containers, global state and events, CSS-variable theming, headless rendering, accessible aria-live announcements. Install: npm install vue-toastflow (Vue) or npm install nuxt-toastflow (Nuxt).",
     full: {
       title: "Toastflow",
       description:
-        "Accessible toast notifications for Vue, Nuxt, and headless apps.",
+        "Toastflow is an open-source (MIT) toast notification library for Vue 3 and Nuxt 3/4. Packages: toastflow-core (framework-agnostic store, about 4 kB min+gzip, no dependencies), vue-toastflow (Vue renderer, about 22 kB with the core) and nuxt-toastflow (Nuxt module with auto-imports). Features: typed API, queues per position, loading toasts, action buttons, duplicate prevention, swipe to dismiss, multiple containers, global state and events, CSS-variable theming, headless rendering, accessible aria-live announcements. Install: npm install vue-toastflow (Vue) or npm install nuxt-toastflow (Nuxt).",
     },
   },
   routeRules: {
