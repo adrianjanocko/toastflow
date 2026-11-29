@@ -118,6 +118,34 @@ describe("useToastUI", () => {
   });
 
   describe("progress", () => {
+    it("shows manual progress as a scaled bar, even with an infinite duration", () => {
+      const { ui } = setup({
+        title: "x",
+        progressBar: true,
+        duration: Infinity,
+        progress: 0.4,
+      });
+      expect(ui.value.progress.show).toBe(true);
+      expect(ui.value.progress.value).toBe(0.4);
+      expect(ui.value.progress.barProps.style).toEqual({
+        transform: "scaleX(0.4)",
+      });
+      expect(ui.value.progress.trackProps.class).toContain(
+        "tf-toast-progress--manual",
+      );
+    });
+
+    it("uses the timer bar when progress is null", () => {
+      const { ui } = setup({
+        title: "x",
+        progressBar: true,
+        duration: 3000,
+        progress: null,
+      });
+      expect(ui.value.progress.value).toBeNull();
+      expect(ui.value.progress.barProps.style).toBeUndefined();
+    });
+
     it("hides the progress bar for an infinite duration", () => {
       const { ui } = setup({
         title: "x",

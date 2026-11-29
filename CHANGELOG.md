@@ -3,10 +3,11 @@
 All notable changes to the Toastflow packages are documented here. Versions are
 listed per package; dates are release dates.
 
-## Unreleased — site redesign
+## 1.4.0-beta.2 — beta: toastflow-core 1.4.0-beta.2 · vue-toastflow 1.4.0-beta.2 · nuxt-toastflow 1.1.1-beta.2
 
 ### toastflow-core
 
+- New per-toast `progress` option (`0`–`1`) for work you can measure: while it is a number the toast has no timer, the progress bar shows that value, and reaching `1` dismisses the toast. `progress: null` switches back to the `duration` timer, for example to finish with a result message. Update it with `update(id, { progress })`.
 - New `icon` option (global or per toast): replaces the type icon, including the loading spinner. A string renders as HTML (an emoji, text or an inline SVG, through `sanitizer`); renderers may accept components. New `ToastIcon` type.
 - A button `label` may be a renderer component as well as text.
 - Lengths accept numbers as pixels: `offset`, `gap`, `width`, button `gap` / `contentGap` and the size keys of `css` (`width: 360` → `"360px"`). The store normalizes them, so `getConfig()` and toast instances keep CSS strings. New `ToastLength` type and `toCssLength` helper.
@@ -14,13 +15,20 @@ listed per package; dates are release dates.
 
 ### vue-toastflow
 
+- Renders manual `progress` as a bar that follows the value with a short transition (`--tf-toast-progress-transition`, none with reduced motion). The headless slot gets it as `ui.progress.value`.
 - Renders `icon` (string as sanitized markup, or a Vue component) and component button labels; components are kept raw.
 - Toasts with different `width` in one stack: the stack is as wide as its widest toast (it used the newest toast's width and squeezed wider ones), and narrower toasts align to the stack's side.
 - A large `borderRadius` moves the floating close button in along the curve, so it stays on the card (radii up to 12px are unchanged).
 - A leaving toast keeps its own width and screen position instead of jumping to the stack width for a frame.
 
+### nuxt-toastflow
+
+- Uses vue-toastflow 1.4.0-beta.2 (manual progress, icons, numeric lengths).
+
 ### Docs & site
 
+- Manual progress docs with runnable examples, an "Upload" scenario in the playground, and Describe understands counted work ("uploading 5 files").
+- Comparisons page with a feature matrix, a vue-toastification migration guide, and SEO titles for every docs page.
 - New home page studio: options collapsed into sections with one-line summaries (a shared link opens the sections it changed), a composer with looks, a live preview that moves to the chosen position and opens inline editors for its card, icon, title, text and close button, tinted type buttons that show a toast on click, and a Vue/Nuxt code panel with events. Six ready-made looks copy as plain `css` objects.
 - One design system for the home page and the docs: Schibsted Grotesk + JetBrains Mono, logo palette, Tabler icons everywhere, own components built on Reka UI.
 - The docs header, search and AI assistant are shared with the home page.

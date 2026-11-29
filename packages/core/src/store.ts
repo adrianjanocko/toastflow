@@ -502,6 +502,10 @@ export function createToastStore(
     scheduleAutoDismiss(toastInstance);
     notify();
 
+    if (isProgressDone(toastInstance)) {
+      dismiss(id);
+    }
+
     return id;
   }
 
@@ -643,6 +647,9 @@ export function createToastStore(
     const merged: ToastOptions = normalizeLengths({
       ...located.toast,
       ...options,
+      progress: normalizeProgress(
+        "progress" in options ? options.progress : located.toast.progress,
+      ),
       maxVisible: normalizeMaxVisible(
         options.maxVisible ?? located.toast.maxVisible,
         located.toast.maxVisible,
@@ -669,7 +676,9 @@ export function createToastStore(
       } else {
         rescheduleAutoDismiss(updated);
         syncState(state.toasts.map((t) => (t.id === id ? updated : t)));
-        emitEvent({ id, kind: "timer-reset" });
+        if (hasTimer(updated)) {
+          emitEvent({ id, kind: "timer-reset" });
+        }
       }
     } else if (scopeChanged) {
       // Move between queue buckets so the toast waits in its new scope.
@@ -682,6 +691,10 @@ export function createToastStore(
 
     emitEvent({ id, kind: "update" });
     notify();
+
+    if (isProgressDone(updated)) {
+      dismiss(id);
+    }
   }
 
   // Hide a toast, run lifecycle callbacks, and let the renderer handle leave animation.
@@ -888,7 +901,7 @@ export function createToastStore(
     const wasPaused = timers.get(toastInstance.id)?.paused === true;
     clearAutoDismiss(toastInstance.id);
 
-    if (!isPositiveFiniteNumber(toastInstance.duration)) {
+    if (!hasTimer(toastInstance)) {
       return;
     }
 
@@ -934,7 +947,7 @@ export function createToastStore(
   }
 
   function scheduleAutoDismiss(toastInstance: ToastInstance) {
-    if (!isPositiveFiniteNumber(toastInstance.duration)) {
+    if (!hasTimer(toastInstance)) {
       timers.delete(toastInstance.id);
       return;
     }
@@ -1004,7 +1017,7 @@ export function createToastStore(
       return;
     }
 
-    if (!isPositiveFiniteNumber(toastInstance.duration)) {
+    if (!hasTimer(toastInstance)) {
       timers.delete(id);
       return;
     }
@@ -1203,6 +1216,7 @@ function resolveConfig(
   return normalizeLengths({
     ...base,
     ...restOverrides,
+    progress: normalizeProgress(restOverrides.progress),
     maxVisible: normalizeMaxVisible(
       restOverrides.maxVisible ?? base.maxVisible,
       base.maxVisible,
@@ -1270,11 +1284,36 @@ function mergeOptionSlices(
   };
 }
 
+// Manual progress (a number in `progress`) replaces the duration timer.
+function hasManualProgress(toast: Pick<ToastOptions, "progress">): boolean {
+  return typeof toast.progress === "number";
+}
+
+function hasTimer(toast: ToastInstance): boolean {
+  return isPositiveFiniteNumber(toast.duration) && !hasManualProgress(toast);
+}
+
+function isProgressDone(toast: Pick<ToastOptions, "progress">): boolean {
+  return typeof toast.progress === "number" && toast.progress >= 1;
+}
+
+// Clamp to 0..1; anything that is not a finite number means "no manual
+// progress" and keeps the timer.
+function normalizeProgress(value: unknown): number | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return null;
+  }
+  return Math.min(Math.max(value, 0), 1);
+}
+
 function insertToast(
   existing: ToastInstance[],
   next: ToastInstance,
 ): ToastInstance[] {
-  if (!isPositiveFiniteNumber(next.duration)) {
+  if (!isPositiveFiniteNumber(next.duration) && !hasManualProgress(next)) {
     next.progressBar = false;
   }
 

@@ -121,6 +121,8 @@ export interface ToastUI {
   /** Whether the progress bar shows, and props for its wrapper, track and bar. */
   progress: {
     show: boolean;
+    /** Manual progress (0..1) when `progress` is set, otherwise `null`. */
+    value: number | null;
     key: number;
     wrapperProps: ToastSlotProps;
     trackProps: ToastSlotProps;
@@ -312,8 +314,13 @@ export function useToastUI({
     descriptionAriaLabel,
     toastAriaLabel,
   } = useAria(toast);
-  const { duration, progressStyle, showProgressBar, progressKeyLocal } =
-    useProgress(toast, progressResetKey, duplicateKey);
+  const {
+    duration,
+    progressStyle,
+    showProgressBar,
+    progressKeyLocal,
+    manualProgress,
+  } = useProgress(toast, progressResetKey, duplicateKey);
   const { isBumped, isUpdated } = useAnimations(duplicateKey, updateKey);
   const {
     isHovered,
@@ -550,7 +557,10 @@ export function useToastUI({
 
   const progressTrackProps = computed<ToastSlotProps>(function () {
     return {
-      class: "tf-toast-progress",
+      class: [
+        "tf-toast-progress",
+        manualProgress.value !== null && "tf-toast-progress--manual",
+      ],
       "data-align": toast.value.progressAlignment,
       style: progressStyle.value,
     };
@@ -562,6 +572,9 @@ export function useToastUI({
         "tf-toast-progress-bar",
         `tf-toast-progress-bar--${toast.value.type}`,
       ],
+      ...(manualProgress.value !== null && {
+        style: { transform: `scaleX(${manualProgress.value})` },
+      }),
     };
   });
 
@@ -733,6 +746,7 @@ export function useToastUI({
       },
       progress: {
         show: showProgressBar.value,
+        value: manualProgress.value,
         key: progressKeyLocal.value,
         wrapperProps: progressWrapperProps.value,
         trackProps: progressTrackProps.value,
@@ -944,8 +958,19 @@ function useProgress(
     };
   });
 
+  // A number in `progress` (0..1) drives the bar instead of the timer.
+  const manualProgress = computed<number | null>(function () {
+    const value = toast.value.progress;
+    return typeof value === "number" && Number.isFinite(value)
+      ? Math.min(Math.max(value, 0), 1)
+      : null;
+  });
+
   const showProgressBar = computed(function () {
-    return toast.value.progressBar && Boolean(duration.value);
+    return (
+      toast.value.progressBar &&
+      (manualProgress.value !== null || Boolean(duration.value))
+    );
   });
 
   const progressKeyLocal = ref(0);
@@ -975,6 +1000,7 @@ function useProgress(
     progressStyle,
     showProgressBar,
     progressKeyLocal,
+    manualProgress,
   };
 }
 

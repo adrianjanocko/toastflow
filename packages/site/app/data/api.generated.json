@@ -906,6 +906,14 @@
         "optional": true,
         "doc": "Accent class for the renderer: `\"brand\"` → `tf-toast-accent--brand` ([details](https://www.toastflow.top/docs/global/styling#the-three-levels)).",
         "default": null
+      },
+      {
+        "name": "progress",
+        "kind": "property",
+        "type": "number | null",
+        "optional": true,
+        "doc": "Manual progress from `0` to `1`. While it is a number the toast has no auto-dismiss timer, the progress bar shows this value, and reaching `1` dismisses the toast. `null` switches back to the `duration` timer ([details](https://www.toastflow.top/docs/vue/timers-and-progress#manual-progress)).",
+        "default": null
       }
     ]
   },
@@ -1232,7 +1240,7 @@
       {
         "name": "progress",
         "kind": "property",
-        "type": "{ show: boolean; key: number; wrapperProps: ToastSlotProps; trackProps: ToastSlotProps; barProps: ToastSlotProps; getWrapperProps: (props?: ToastSlotProps) => ToastSlotProps; getTrackProps: (props?: ToastSlotProps) => ToastSlotProps; getBarProps: (props?: ToastSlotProps) => ToastSlotProps; componentProps: { key: number; type: ToastType; progressAlignment: ToastInstance[\"progressAlignment\"]; }; }",
+        "type": "{ show: boolean; /** Manual progress (0..1) when `progress` is set, otherwise `null`. */ value: number | null; key: number; wrapperProps: ToastSlotProps; trackProps: ToastSlotProps; barProps: ToastSlotProps; getWrapperProps: (props?: ToastSlotProps) => ToastSlotProps; getTrackProps: (props?: ToastSlotProps) => ToastSlotProps; getBarProps: (props?: ToastSlotProps) => ToastSlotProps; componentProps: { key: number; type: ToastType; progressAlignment: ToastInstance[\"progressAlignment\"]; }; }",
         "optional": false,
         "doc": "Whether the progress bar shows, and props for its wrapper, track and bar.",
         "default": null

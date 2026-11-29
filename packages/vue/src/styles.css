@@ -81,6 +81,7 @@
     --tf-toast-progress-height: 4px;
     --tf-toast-progress-border-radius: var(--tf-toast-border-radius);
     --tf-toast-progress-duration: 5000ms;
+    --tf-toast-progress-transition: 240ms ease-out;
 
     /* accent presets */
     --tf-toast-normal-bg-default: #fff;
@@ -231,6 +232,13 @@
 .tf-toast-progress[data-align="left-to-right"] .tf-toast-progress-bar {
   transform-origin: right;
   animation-name: tf-toast-progress-ltr;
+}
+
+/* Manual progress: the value comes from the `progress` option, so the bar
+   follows it with a short transition instead of the timer animation. */
+.tf-toast-progress.tf-toast-progress--manual .tf-toast-progress-bar {
+  animation: none;
+  transition: transform var(--tf-toast-progress-transition);
 }
 
 @keyframes tf-toast-progress-rtl {
@@ -384,6 +392,10 @@
 
   .Toastflow__animation-clearAll .tf-toast-motion {
     animation: none;
+  }
+
+  .tf-toast-progress.tf-toast-progress--manual .tf-toast-progress-bar {
+    transition: none;
   }
 }
 

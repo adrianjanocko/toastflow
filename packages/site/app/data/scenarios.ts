@@ -72,6 +72,27 @@ export const SCENARIOS: readonly Scenario[] = [
     },
   },
   {
+    id: "progress",
+    name: "Upload",
+    summary: "Progress you set",
+    icon: "i-tabler-upload",
+    patch: () => ({
+      position: "bottom-right",
+      look: "minimal",
+      width: 340,
+      type: "loading",
+      title: "Uploading 5 photos",
+      description: "Keep this tab open.",
+    }),
+    flow: {
+      kind: "progress",
+      steps: 5,
+      resultType: "success",
+      resultTitle: "Photos uploaded",
+      resultDescription: "All 5 are in your album.",
+    },
+  },
+  {
     id: "retry",
     name: "Retry",
     summary: "Error with a retry",

@@ -1253,7 +1253,15 @@ ${code}`
         resultTitle: string;
         resultDescription: string;
       }
-    | { kind: "burst"; titles: string[] };
+    | { kind: "burst"; titles: string[] }
+    | {
+        kind: "progress";
+        steps: number;
+        // Empty title: reaching 100% dismisses the toast.
+        resultType: ToastType;
+        resultTitle: string;
+        resultDescription: string;
+      };
 
   const activeFlow = ref<{ flow: Flow; snapshot: string } | null>(null);
   const currentFlow = computed(() =>
@@ -1290,6 +1298,16 @@ ${code}`
         afterMs: Math.round(Math.min(Math.max(ms, 1000), 6000)),
         resultType,
         resultTitle: text(flow.resultTitle, "Updated"),
+        resultDescription: text(flow.resultDescription),
+      };
+    }
+    if (flow.kind === "progress") {
+      const steps = typeof flow.steps === "number" ? flow.steps : 5;
+      return {
+        kind: "progress",
+        steps: Math.round(Math.min(Math.max(steps, 2), 10)),
+        resultType,
+        resultTitle: text(flow.resultTitle),
         resultDescription: text(flow.resultDescription),
       };
     }
@@ -1352,6 +1370,10 @@ ${code}`
       }
       return;
     }
+    if (flow.kind === "progress") {
+      runProgressFlow(flow);
+      return;
+    }
     const options = optionsFor(state.type);
     const content = getContentForType(state.type);
     for (const title of flow.titles) {
@@ -1362,6 +1384,37 @@ ${code}`
         description: content.description,
       });
       recordEvent("toast.show", { id: lastId.value, title });
+    }
+  }
+
+  // Manual progress: one toast whose bar is moved with toast.update().
+  function runProgressFlow(flow: Extract<Flow, { kind: "progress" }>) {
+    const content = getContentForType(state.type);
+    const id = toast.show({
+      ...optionsFor(state.type),
+      type: state.type,
+      title: content.title,
+      description: content.description,
+      progress: 0,
+    });
+    lastId.value = id;
+    recordEvent("toast.show", { id, progress: 0 });
+    for (let step = 1; step <= flow.steps; step++) {
+      setTimeout(() => {
+        const done = step === flow.steps;
+        if (done && flow.resultTitle) {
+          toast.update(id, {
+            ...optionsFor(flow.resultType),
+            type: flow.resultType,
+            title: flow.resultTitle,
+            description: flow.resultDescription,
+            progress: null,
+          });
+        } else {
+          toast.update(id, { progress: step / flow.steps });
+        }
+        recordEvent("toast.update", { id, progress: step / flow.steps });
+      }, step * 700);
     }
   }
 
@@ -1421,6 +1474,35 @@ setTimeout(() => {
   });
 }, ${flow.afterMs});
 `;
+    }
+    if (flow.kind === "progress") {
+      const finish = flow.resultTitle
+        ? `
+// Before 100%: back to the timer with a result message.
+toast.update(id, {
+  type: ${formatValue(flow.resultType)},
+  title: ${formatValue(flow.resultTitle)},
+  description: ${formatValue(flow.resultDescription)},
+  progress: null,
+});
+`
+        : "";
+      const last = flow.resultTitle ? flow.steps - 1 : flow.steps;
+      return `${head}
+const id = toast.show({
+  ...toastConfig,
+  type: ${formatValue(state.type)},
+  title: ${formatValue(content.title)},
+  description: ${formatValue(content.description)},
+  progress: 0,
+});
+
+for (let step = 1; step <= ${last}; step++) {
+  await doWork(step);
+  // 0..1; reaching 1 dismisses the toast.
+  toast.update(id, { progress: step / ${flow.steps} });
+}
+${finish}`;
     }
     return `${head}
 for (const title of ${formatValue(flow.titles)}) {

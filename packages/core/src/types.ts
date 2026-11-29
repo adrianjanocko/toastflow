@@ -492,6 +492,13 @@ export interface ToastOptions extends ToastConfig {
    * ([details](https://www.toastflow.top/docs/global/styling#the-three-levels)).
    */
   theme?: string;
+  /**
+   * Manual progress from `0` to `1`. While it is a number the toast has no
+   * auto-dismiss timer, the progress bar shows this value, and reaching `1`
+   * dismisses the toast. `null` switches back to the `duration` timer
+   * ([details](https://www.toastflow.top/docs/vue/timers-and-progress#manual-progress)).
+   */
+  progress?: number | null;
 }
 
 /**

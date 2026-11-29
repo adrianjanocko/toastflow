@@ -98,7 +98,10 @@ const properties: Record<string, Record<string, unknown>> = {
     additionalProperties: false,
     description: "How the toast plays out. Leave out for a single toast.",
     properties: {
-      kind: { type: "string", enum: ["single", "loading", "update", "burst"] },
+      kind: {
+        type: "string",
+        enum: ["single", "loading", "update", "burst", "progress"],
+      },
       loadingTitle: { type: "string" },
       loadingDescription: { type: "string" },
       resultType: {
@@ -108,6 +111,10 @@ const properties: Record<string, Record<string, unknown>> = {
       resultTitle: { type: "string" },
       resultDescription: { type: "string" },
       afterMs: { type: "number", description: "update: delay, 1000-6000" },
+      steps: {
+        type: "number",
+        description: "progress: how many items the work has, 2-10",
+      },
       titles: {
         type: "array",
         items: { type: "string" },
@@ -133,7 +140,7 @@ Content and behavior:
 - Named actions ("with a Retry button", "Undo") → enableButtons true and one "buttons" entry each, dismissOnClick true.
 - "stays", "until closed", "persistent" → duration 0. Seconds → milliseconds.
 - Always write a short, natural "title" (max ~5 words) and "description" (one sentence) in the language of the description. Do not put emoji in the title; use "icon" for that.
-- "flow": waiting (upload, payment, saving, processing) → "loading" with loadingTitle and a result; something changing over time (offline then online) → "update"; many items (inbox, several) → "burst" with 2-5 short titles. Otherwise leave it out.
+- "flow": waiting (upload, payment, saving, processing) → "loading" with loadingTitle and a result; something changing over time (offline then online) → "update"; many items (inbox, several) → "burst" with 2-5 short titles; counted work with a visible percentage (uploading N files, importing rows, syncing items) → "progress" with "steps" and, only if a result message fits, resultTitle. Otherwise leave it out.
 
 Visual design:
 - Custom type toasts have no colors of their own, so always give them a full css palette.
