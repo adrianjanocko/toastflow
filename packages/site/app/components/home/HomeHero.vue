@@ -180,6 +180,15 @@ async function copy() {
   color: var(--site-muted);
 }
 
+/* Small screens: two balanced lines instead of one long one. */
+@media (max-width: 850px) {
+  .hero__lead {
+    max-width: 300px;
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+}
+
 .hero__row {
   display: flex;
   flex-wrap: wrap;
