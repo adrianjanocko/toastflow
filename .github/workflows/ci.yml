@@ -9,16 +9,17 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Build first: vue and nuxt read their dependencies' types from dist.
+      - run: pnpm --filter toastflow-core --filter vue-toastflow --filter nuxt-toastflow -r build
       - run: pnpm --filter toastflow-core --filter vue-toastflow --filter nuxt-toastflow -r typecheck
       - run: pnpm --filter toastflow-core --filter vue-toastflow -r test
-      - run: pnpm --filter toastflow-core --filter vue-toastflow --filter nuxt-toastflow -r build
       - run: node packages/site/scripts/extract-api.mjs --check
       - run: pnpm lint
       - run: pnpm format:check
