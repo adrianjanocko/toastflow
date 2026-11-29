@@ -29,6 +29,7 @@ listed per package; dates are release dates.
 
 - Manual progress docs with runnable examples, an "Upload" scenario in the playground, and Describe understands counted work ("uploading 5 files").
 - Comparisons page with a feature matrix, a vue-toastification migration guide, and SEO titles for every docs page.
+- Docs og:images in the site style (logo, white card, logo bars) instead of the Docus default.
 - New home page studio: options collapsed into sections with one-line summaries (a shared link opens the sections it changed), a composer with looks, a live preview that moves to the chosen position and opens inline editors for its card, icon, title, text and close button, tinted type buttons that show a toast on click, and a Vue/Nuxt code panel with events. Six ready-made looks copy as plain `css` objects.
 - One design system for the home page and the docs: Schibsted Grotesk + JetBrains Mono, logo palette, Tabler icons everywhere, own components built on Reka UI.
 - The docs header, search and AI assistant are shared with the home page.

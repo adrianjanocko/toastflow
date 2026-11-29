@@ -51,6 +51,10 @@ const ROWS: { feature: string; cells: Cell[] }[] = [
   },
   { feature: "Progress bar", cells: ["y", "n", "y", "y", "y"] },
   {
+    feature: "Progress you set (0–100%)",
+    cells: ["y", "n", "n", ["y", "progress + toast.done"], "n"],
+  },
+  {
     feature: "Headless rendering",
     cells: [
       "y",
