@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import { toast } from "vue-toastflow";
+import type { Holiday, Season } from "~/utils/season";
 
 definePageMeta({
   layout: false,
@@ -14,19 +15,10 @@ const Studio = defineLazyHydrationComponent(
   () => import("@/views/Studio.vue"),
 );
 
-type SnowfallController = {
-  startSnowflakes: () => void;
-  stopSnowflakes: () => void;
-};
-
 type Faq = { question: string; answer: string };
 
 const runtimeConfig = useRuntimeConfig();
 const libVersion = String(runtimeConfig.public.toastflowVersion ?? "0.0.0");
-const seasonalMode = String(
-  runtimeConfig.public.seasonalMode ?? "off",
-).toLowerCase();
-const isHolidayMode = seasonalMode === "holiday";
 
 const siteUrl = "https://www.toastflow.top/";
 const siteTitle = "Toast Notifications for Vue and Nuxt | Toastflow";
@@ -206,42 +198,64 @@ useHead({
   ],
 });
 
-let stopSnowfall: (() => void) | null = null;
+const GREETINGS: Record<Holiday, { title: string; description: string }> = {
+  newyear: {
+    title: "Happy New Year!",
+    description: "Thanks for shipping with Toastflow this year.",
+  },
+  christmas: {
+    title: "Merry Christmas!",
+    description: "Have a cozy holiday.",
+  },
+  halloween: {
+    title: "Happy Halloween!",
+    description: "No scary toasts, promise.",
+  },
+  valentine: {
+    title: "Happy Valentine's Day!",
+    description: "Show your users some love.",
+  },
+  easter: {
+    title: "Happy Easter!",
+    description: "Enjoy the long weekend.",
+  },
+};
 
-if (isHolidayMode) {
-  onMounted(async function () {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-    // vue-snowfall is browser-only, so keep it out of the SSR bundle.
-    const { useSnowfall } = (await import("vue-snowfall")) as {
-      useSnowfall: (options: { container: string }) => SnowfallController;
-    };
-    const snowfall = useSnowfall({ container: "#snow-container" });
-    stopSnowfall = snowfall.stopSnowflakes;
-    snowfall.startSnowflakes();
-    toast.info({
-      title: "Merry Christmas!",
-      description: "Have a cozy holiday.",
-      duration: 3000,
-      position: "top-left",
-    });
-  });
+const GREETED_KEY = "tf-season-greeted";
 
-  onBeforeUnmount(function () {
-    stopSnowfall?.();
+const seasonMode = parseSeasonMode(runtimeConfig.public.seasonalMode);
+// Resolved in the browser only: the page is prerendered, so a build-time
+// date would freeze the season until the next deploy.
+const season = ref<Season | null>(null);
+
+function greet(next: Season | null) {
+  if (!next || !isHoliday(next)) {
+    return;
+  }
+  // Once per tab; every time in dev, to check the cards.
+  if (!import.meta.dev && sessionStorage.getItem(GREETED_KEY) === next) {
+    return;
+  }
+  sessionStorage.setItem(GREETED_KEY, next);
+  toast.show({
+    ...GREETINGS[next],
+    containerId: "season",
+    theme: next,
+    duration: 6000,
+    position: "top-left",
   });
 }
+
+onMounted(function () {
+  season.value = resolveSeason(seasonMode, new Date());
+  greet(season.value);
+});
 </script>
 
 <template>
   <div class="home">
-    <div
-      v-if="isHolidayMode"
-      id="snow-container"
-      class="pointer-events-none fixed inset-0 z-0"
-      aria-hidden="true"
-    />
+    <HomeSeason v-if="season" :season="season" />
+    <HomeSeasonToast />
 
     <div class="home__wrap home__hero-wrap">
       <HomeHero :version="libVersion" />

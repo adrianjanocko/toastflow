@@ -22,7 +22,6 @@
     "nuxt": "^4.7.0",
     "reka-ui": "2.11.0",
     "toastflow-core": "workspace:^",
-    "vue-snowfall": "^1.1.8",
     "vue-toastflow": "workspace:^"
   },
   "devDependencies": {

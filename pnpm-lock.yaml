@@ -94,9 +94,6 @@ importers:
       toastflow-core:
         specifier: workspace:^
         version: link:../core
-      vue-snowfall:
-        specifier: ^1.1.8
-        version: 1.1.8(vue@3.5.46(typescript@5.9.3))
       vue-toastflow:
         specifier: workspace:^
         version: link:../vue
@@ -7624,11 +7621,6 @@ packages:
         optional: true
       vite:
         optional: true
-
-  vue-snowfall@1.1.8:
-    resolution: {integrity: sha512-dDw6iqS05XzoxQylHtJgjRIWqUJB/737Ec4Ls9DCXxlQX5xeAdHZLIup5JgmhHhxKINH7BiLH8pKGqvKh/1XAw==}
-    peerDependencies:
-      vue: ^3.5.46
 
   vue-tsc@3.3.14:
     resolution: {integrity: sha512-URAu2H9AuMZMg9GCgnqbaHHHd8pBZRAwNV2e2yYS8VDsoTVXHiOSo663OS6DkEvauQ2yixn5TPFJ9WV9QIspkA==}
@@ -17740,10 +17732,6 @@ snapshots:
       - rollup
       - unloader
       - webpack
-
-  vue-snowfall@1.1.8(vue@3.5.46(typescript@5.9.3)):
-    dependencies:
-      vue: 3.5.46(typescript@5.9.3)
 
   vue-tsc@3.3.14(@typescript/typescript6@6.0.2):
     dependencies:

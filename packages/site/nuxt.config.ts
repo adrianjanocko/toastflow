@@ -320,7 +320,6 @@ export default defineNuxtConfig({
         "highlight.js/lib/core",
         "remark-emoji",
         "remark-mdc",
-        "vue-snowfall",
         "@giscus/vue",
       ],
       exclude: ["@vue/repl"],
@@ -439,7 +438,7 @@ export default defineNuxtConfig({
     public: {
       toastflowVersion: toastflowPackage.version ?? "0.0.0",
       toastflowReleasedAt,
-      seasonalMode: envValue("NUXT_PUBLIC_SEASONAL_MODE", "off"),
+      seasonalMode: envValue("NUXT_PUBLIC_SEASONAL_MODE", "auto"),
       umamiWebsiteId: envValue("NUXT_PUBLIC_UMAMI_WEBSITE_ID"),
       giscus: {
         repo: envValue("NUXT_PUBLIC_GISCUS_REPO"),
