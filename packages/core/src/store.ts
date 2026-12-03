@@ -2,6 +2,7 @@ import type {
   ToastConfig,
   ToastContentInput,
   ToastContext,
+  ToastErrorSource,
   ToastEvent,
   ToastId,
   ToastInstance,
@@ -15,6 +16,7 @@ import type {
   ToastShowOptions,
   ToastState,
   ToastStore,
+  ToastStoreOptions,
   ToastTextInput,
   ToastType,
   ToastUpdateInput,
@@ -23,6 +25,7 @@ import {
   defaultCreatedAtFormatter,
   generateUuid,
   isPositiveFiniteNumber,
+  toCssLength,
   VALID_TOAST_TYPES,
 } from "./util";
 
@@ -64,6 +67,7 @@ const defaults: ToastConfig = {
   showIcon: true,
   closeOnClick: false,
   swipeToDismiss: false,
+  swipeDirection: "right",
   supportHtml: false,
   showCreatedAt: false,
   createdAtFormatter: defaultCreatedAtFormatter,
@@ -71,6 +75,25 @@ const defaults: ToastConfig = {
 
 // delay before removing clear-all toasts from state (lets the CSS animation start)
 const CLEAR_ALL_DELAY = 50;
+
+// setTimeout stores its delay as a signed 32-bit int; anything larger
+// overflows and fires immediately.
+const MAX_TIMEOUT_DELAY = 2_147_483_647;
+
+function defaultErrorHandler(
+  error: unknown,
+  info: { source: ToastErrorSource },
+): void {
+  console.error(`[toastflow-core] ${info.source} threw:`, error);
+}
+
+// maxVisible: non-finite → fallback, negative → 0 (unlimited), fractional → floor.
+function normalizeMaxVisible(value: unknown, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.max(0, Math.floor(value));
+}
 
 // Queues, capacity, duplicate detection, and ordering are scoped per
 // (position, containerId). ToastPosition values never contain "::".
@@ -80,7 +103,35 @@ function scopeKeyOf(position: ToastPosition, containerId?: string): string {
 
 export function createToastStore(
   globalConfig: Partial<ToastConfig> = {},
+  storeOptions: ToastStoreOptions = {},
 ): ToastStore {
+  const onError = storeOptions.onError ?? defaultErrorHandler;
+
+  function reportError(source: ToastErrorSource, error: unknown): void {
+    try {
+      onError(error, { source });
+    } catch {
+      // A throwing error handler must not break the store either.
+    }
+  }
+
+  // User callbacks and listeners must never abort a store operation halfway
+  // (e.g. a throwing onClose leaving a toast stuck without the "leaving" phase).
+  function invokeSafely<A extends unknown[]>(
+    callback: ((...args: A) => unknown) | undefined,
+    source: ToastErrorSource,
+    ...args: A
+  ): void {
+    if (!callback) {
+      return;
+    }
+    try {
+      callback(...args);
+    } catch (error) {
+      reportError(source, error);
+    }
+  }
+
   let state: ToastState = { toasts: [], queue: [] };
   const listeners = new Set<Listener>();
   const eventListeners = new Set<EventListener>();
@@ -89,6 +140,25 @@ export function createToastStore(
   const queueByScope = new Map<string, ToastInstance[]>();
   // Internal delays (phase-2 removal, clear-all) tracked so destroy() can cancel them.
   const pendingTimeouts = new Set<TimeoutHandle>();
+  // Toasts whose onMount already ran. A visible toast moved into a full queued
+  // scope (update()) is parked mounted; it must not mount again when dequeued
+  // and must still unmount if it is dismissed while parked.
+  const mountedIds = new Set<ToastId>();
+
+  function mountToast(toast: ToastInstance): void {
+    if (mountedIds.has(toast.id)) {
+      return;
+    }
+    mountedIds.add(toast.id);
+    invokeSafely(toast.onMount, "onMount", toContext(toast));
+  }
+
+  function unmountToast(toast: ToastInstance): void {
+    if (!mountedIds.delete(toast.id)) {
+      return;
+    }
+    invokeSafely(toast.onUnmount, "onUnmount", toContext(toast));
+  }
   let queuePaused = false;
 
   function scheduleInternal(fn: () => void, delay: number): void {
@@ -315,9 +385,7 @@ export function createToastStore(
 
       syncState(insertToast(state.toasts, next));
 
-      if (next.onMount) {
-        next.onMount(toContext(next));
-      }
+      mountToast(next);
 
       scheduleAutoDismiss(next);
       changed = true;
@@ -330,13 +398,13 @@ export function createToastStore(
 
   function notify() {
     for (const listener of listeners) {
-      listener(state);
+      invokeSafely(listener, "subscribe", state);
     }
   }
 
   function emitEvent(event: ToastEvent) {
     for (const listener of eventListeners) {
-      listener(event);
+      invokeSafely(listener, "subscribeEvents", event);
     }
   }
 
@@ -348,7 +416,7 @@ export function createToastStore(
   // Subscribe to store updates and immediately receive the current state.
   function subscribe(listener: Listener): () => void {
     listeners.add(listener);
-    listener(state);
+    invokeSafely(listener, "subscribe", state);
     return () => {
       listeners.delete(listener);
     };
@@ -429,12 +497,14 @@ export function createToastStore(
 
     syncState(insertToast(state.toasts, toastInstance));
 
-    if (toastInstance.onMount) {
-      toastInstance.onMount(toContext(toastInstance));
-    }
+    mountToast(toastInstance);
 
     scheduleAutoDismiss(toastInstance);
     notify();
+
+    if (isProgressDone(toastInstance)) {
+      dismiss(id);
+    }
 
     return id;
   }
@@ -492,21 +562,44 @@ export function createToastStore(
       return settledOptions(resolved, "error");
     }
 
-    function applyIfActive(options: ToastShowInput) {
+    // Claims the run: false once the toast was dismissed or re-used by a
+    // newer loading() call, so stale settlements never touch it.
+    function claimRun(): boolean {
       if (promiseRuns.get(toastId) !== runToken) {
-        return;
+        return false;
       }
       promiseRuns.delete(toastId);
-      update(toastId, options);
+      return true;
+    }
+
+    // Settle into the error state; if even that cannot be built, close the
+    // toast rather than leaving an infinite loading spinner behind.
+    function settleError(error: unknown): void {
+      try {
+        update(toastId, errorOptions(error));
+      } catch (resolverError) {
+        reportError("loading", resolverError);
+        dismiss(toastId);
+      }
     }
 
     function handleSuccess(value: T): T {
-      applyIfActive(successOptions(value));
+      if (!claimRun()) {
+        return value;
+      }
+      try {
+        update(toastId, successOptions(value));
+      } catch (resolverError) {
+        settleError(resolverError);
+        throw resolverError;
+      }
       return value;
     }
 
     function handleError(error: unknown): never {
-      applyIfActive(errorOptions(error));
+      if (claimRun()) {
+        settleError(error);
+      }
       throw error;
     }
 
@@ -514,7 +607,9 @@ export function createToastStore(
     try {
       task = typeof input === "function" ? input() : input;
     } catch (error) {
-      applyIfActive(errorOptions(error));
+      if (claimRun()) {
+        settleError(error);
+      }
       const rejected = Promise.reject(error) as ToastLoadingResult<T>;
       rejected.toastId = toastId;
       return rejected;
@@ -539,12 +634,28 @@ export function createToastStore(
       assertToastType(options.type, "update");
     }
 
+    // A toast that is already leaving is on its way out; patching it would
+    // only restart a timer for a toast the renderer is removing.
+    if (
+      located.location === "visible" &&
+      (located.toast.phase === "leaving" || located.toast.phase === "clear-all")
+    ) {
+      return;
+    }
+
     // Deep-merge nested objects so partial updates don't lose existing sub-fields
-    const merged: ToastOptions = {
+    const merged: ToastOptions = normalizeLengths({
       ...located.toast,
       ...options,
+      progress: normalizeProgress(
+        "progress" in options ? options.progress : located.toast.progress,
+      ),
+      maxVisible: normalizeMaxVisible(
+        options.maxVisible ?? located.toast.maxVisible,
+        located.toast.maxVisible,
+      ),
       ...mergeOptionSlices(located.toast, options),
-    };
+    });
 
     // Validate the merged result (not the raw input) has content
     assertContentFields(merged, "update");
@@ -559,16 +670,15 @@ export function createToastStore(
     const scopeChanged =
       updated.position !== located.toast.position ||
       updated.containerId !== located.toast.containerId;
-    const canMove =
-      located.toast.phase !== "leaving" && located.toast.phase !== "clear-all";
-
     if (located.location === "visible") {
-      if (scopeChanged && canMove) {
+      if (scopeChanged) {
         moveVisibleToast(located.toast, updated);
       } else {
         rescheduleAutoDismiss(updated);
         syncState(state.toasts.map((t) => (t.id === id ? updated : t)));
-        emitEvent({ id, kind: "timer-reset" });
+        if (hasTimer(updated)) {
+          emitEvent({ id, kind: "timer-reset" });
+        }
       }
     } else if (scopeChanged) {
       // Move between queue buckets so the toast waits in its new scope.
@@ -581,6 +691,10 @@ export function createToastStore(
 
     emitEvent({ id, kind: "update" });
     notify();
+
+    if (isProgressDone(updated)) {
+      dismiss(id);
+    }
   }
 
   // Hide a toast, run lifecycle callbacks, and let the renderer handle leave animation.
@@ -607,12 +721,11 @@ export function createToastStore(
     const toast = located.toast;
     const context = toContext(toast);
 
-    if (toast.onClose) {
-      toast.onClose(context);
-    }
+    invokeSafely(toast.onClose, "onClose", context);
 
     if (located.location === "queue") {
       removeQueuedToast(located.scope, located.index);
+      unmountToast(toast);
       notify();
       return;
     }
@@ -648,9 +761,7 @@ export function createToastStore(
         }),
       );
 
-      if (toast.onUnmount) {
-        toast.onUnmount(context);
-      }
+      unmountToast(toast);
 
       notify();
       processQueue(toast.position, toast.containerId);
@@ -672,6 +783,7 @@ export function createToastStore(
     pendingTimeouts.clear();
 
     promiseRuns.clear();
+    mountedIds.clear();
     queueByScope.clear();
     listeners.clear();
     eventListeners.clear();
@@ -705,17 +817,14 @@ export function createToastStore(
       clearAutoDismiss(toast.id);
       promiseRuns.delete(toast.id);
 
-      if (toast.onClose) {
-        toast.onClose(toContext(toast));
-      }
+      invokeSafely(toast.onClose, "onClose", toContext(toast));
     }
 
     for (const toast of queued) {
       promiseRuns.delete(toast.id);
 
-      if (toast.onClose) {
-        toast.onClose(toContext(toast));
-      }
+      invokeSafely(toast.onClose, "onClose", toContext(toast));
+      unmountToast(toast);
     }
 
     // Clear queue immediately to prevent processQueue from dequeuing
@@ -753,9 +862,7 @@ export function createToastStore(
 
     scheduleInternal(function () {
       for (const toast of current) {
-        if (toast.onUnmount) {
-          toast.onUnmount(toContext(toast));
-        }
+        unmountToast(toast);
       }
 
       syncState(
@@ -794,7 +901,7 @@ export function createToastStore(
     const wasPaused = timers.get(toastInstance.id)?.paused === true;
     clearAutoDismiss(toastInstance.id);
 
-    if (!isPositiveFiniteNumber(toastInstance.duration)) {
+    if (!hasTimer(toastInstance)) {
       return;
     }
 
@@ -840,7 +947,7 @@ export function createToastStore(
   }
 
   function scheduleAutoDismiss(toastInstance: ToastInstance) {
-    if (!isPositiveFiniteNumber(toastInstance.duration)) {
+    if (!hasTimer(toastInstance)) {
       timers.delete(toastInstance.id);
       return;
     }
@@ -848,9 +955,12 @@ export function createToastStore(
     const now = Date.now();
     const duration = toastInstance.duration;
 
-    const handle: TimeoutHandle = setTimeout(() => {
-      dismiss(toastInstance.id);
-    }, duration);
+    const handle: TimeoutHandle = setTimeout(
+      () => {
+        dismiss(toastInstance.id);
+      },
+      Math.min(duration, MAX_TIMEOUT_DELAY),
+    );
 
     timers.set(toastInstance.id, {
       timeout: handle,
@@ -896,12 +1006,18 @@ export function createToastStore(
     const timer = timers.get(id);
     const toastInstance = state.toasts.find((t) => t.id === id);
 
-    if (!toastInstance) {
+    // Leaving toasts are still in state for the leave animation; a pointer
+    // leave during it must not start a fresh timer.
+    if (
+      !toastInstance ||
+      toastInstance.phase === "leaving" ||
+      toastInstance.phase === "clear-all"
+    ) {
       timers.delete(id);
       return;
     }
 
-    if (!isPositiveFiniteNumber(toastInstance.duration)) {
+    if (!hasTimer(toastInstance)) {
       timers.delete(id);
       return;
     }
@@ -935,9 +1051,12 @@ export function createToastStore(
     }
 
     const now = Date.now();
-    const handle: TimeoutHandle = setTimeout(() => {
-      dismiss(id);
-    }, remaining);
+    const handle: TimeoutHandle = setTimeout(
+      () => {
+        dismiss(id);
+      },
+      Math.min(remaining, MAX_TIMEOUT_DELAY),
+    );
 
     timers.set(id, {
       timeout: handle,
@@ -949,14 +1068,18 @@ export function createToastStore(
 
   // Return the resolved global configuration for this store.
   function getConfig(): ToastConfig {
-    return {
+    return normalizeLengths({
       ...defaults,
       ...globalConfig,
+      maxVisible: normalizeMaxVisible(
+        globalConfig.maxVisible,
+        defaults.maxVisible,
+      ),
       animation: {
         ...defaults.animation,
         ...(globalConfig.animation ?? {}),
       },
-    };
+    });
   }
 
   return {
@@ -1090,9 +1213,14 @@ function resolveConfig(
     ...restOverrides
   } = overrides as Partial<ToastOptions>;
 
-  return {
+  return normalizeLengths({
     ...base,
     ...restOverrides,
+    progress: normalizeProgress(restOverrides.progress),
+    maxVisible: normalizeMaxVisible(
+      restOverrides.maxVisible ?? base.maxVisible,
+      base.maxVisible,
+    ),
     ...mergeOptionSlices(base, {
       animation: animationOverride,
       buttons: buttonsOverride,
@@ -1101,6 +1229,30 @@ function resolveConfig(
     type: type ?? "default",
     title: title ?? "",
     description: description ?? "",
+  });
+}
+
+// Lengths given as numbers become pixel strings, so the resolved config and
+// every toast instance only ever hold CSS-ready strings.
+function normalizeLengths<
+  T extends Partial<Pick<ToastConfig, "offset" | "gap" | "width" | "buttons">>,
+>(config: T): T {
+  return {
+    ...config,
+    ...(config.offset !== undefined && { offset: toCssLength(config.offset) }),
+    ...(config.gap !== undefined && { gap: toCssLength(config.gap) }),
+    ...(config.width !== undefined && { width: toCssLength(config.width) }),
+    ...(config.buttons && {
+      buttons: {
+        ...config.buttons,
+        ...(config.buttons.gap !== undefined && {
+          gap: toCssLength(config.buttons.gap),
+        }),
+        ...(config.buttons.contentGap !== undefined && {
+          contentGap: toCssLength(config.buttons.contentGap),
+        }),
+      },
+    }),
   };
 }
 
@@ -1132,11 +1284,36 @@ function mergeOptionSlices(
   };
 }
 
+// Manual progress (a number in `progress`) replaces the duration timer.
+function hasManualProgress(toast: Pick<ToastOptions, "progress">): boolean {
+  return typeof toast.progress === "number";
+}
+
+function hasTimer(toast: ToastInstance): boolean {
+  return isPositiveFiniteNumber(toast.duration) && !hasManualProgress(toast);
+}
+
+function isProgressDone(toast: Pick<ToastOptions, "progress">): boolean {
+  return typeof toast.progress === "number" && toast.progress >= 1;
+}
+
+// Clamp to 0..1; anything that is not a finite number means "no manual
+// progress" and keeps the timer.
+function normalizeProgress(value: unknown): number | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return null;
+  }
+  return Math.min(Math.max(value, 0), 1);
+}
+
 function insertToast(
   existing: ToastInstance[],
   next: ToastInstance,
 ): ToastInstance[] {
-  if (!isPositiveFiniteNumber(next.duration)) {
+  if (!isPositiveFiniteNumber(next.duration) && !hasManualProgress(next)) {
     next.progressBar = false;
   }
 

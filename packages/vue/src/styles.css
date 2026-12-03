@@ -81,6 +81,7 @@
     --tf-toast-progress-height: 4px;
     --tf-toast-progress-border-radius: var(--tf-toast-border-radius);
     --tf-toast-progress-duration: 5000ms;
+    --tf-toast-progress-transition: 240ms ease-out;
 
     /* accent presets */
     --tf-toast-normal-bg-default: #fff;
@@ -231,6 +232,13 @@
 .tf-toast-progress[data-align="left-to-right"] .tf-toast-progress-bar {
   transform-origin: right;
   animation-name: tf-toast-progress-ltr;
+}
+
+/* Manual progress: the value comes from the `progress` option, so the bar
+   follows it with a short transition instead of the timer animation. */
+.tf-toast-progress.tf-toast-progress--manual .tf-toast-progress-bar {
+  animation: none;
+  transition: transform var(--tf-toast-progress-transition);
 }
 
 @keyframes tf-toast-progress-rtl {
@@ -385,6 +393,10 @@
   .Toastflow__animation-clearAll .tf-toast-motion {
     animation: none;
   }
+
+  .tf-toast-progress.tf-toast-progress--manual .tf-toast-progress-bar {
+    transition: none;
+  }
 }
 
 /* Toast container */
@@ -409,6 +421,19 @@
   position: relative;
   width: 100%;
   box-sizing: border-box;
+}
+
+/* Toasts narrower than the stack hug the stack's anchored side. */
+.tf-toast-stack-inner[data-position$="-left"] {
+  align-items: flex-start;
+}
+
+.tf-toast-stack-inner[data-position$="-center"] {
+  align-items: center;
+}
+
+.tf-toast-stack-inner[data-position$="-right"] {
+  align-items: flex-end;
 }
 
 .tf-toast-stack-inner--scroll {
@@ -581,6 +606,15 @@
   cursor: grab;
 }
 
+/* Vertical swipes own the y axis; both axes leave nothing to scrolling. */
+.tf-toast--swipe-enabled[data-swipe-axis="y"] {
+  touch-action: pan-x;
+}
+
+.tf-toast--swipe-enabled[data-swipe-axis="both"] {
+  touch-action: none;
+}
+
 .tf-toast--swipe-enabled:active {
   cursor: grabbing;
 }
@@ -691,6 +725,7 @@
   padding: var(--tf-toast-padding);
   border-radius: var(--tf-toast-border-radius);
   background-color: var(--_tf-resolved-bg);
+  background-image: var(--tf-toast-bg-image, none);
   color: var(--_tf-resolved-color);
   border: var(--tf-toast-border-width) solid var(--_tf-resolved-border);
   font-family: var(--tf-toast-font-family), sans-serif;
@@ -825,6 +860,22 @@
   height: var(--tf-toast-icon-size);
 }
 
+/* A string `icon` (emoji, text or inline svg) in the same box as the
+   built-in svg icons. */
+.tf-toast-icon-html {
+  display: grid;
+  width: var(--tf-toast-icon-size);
+  height: var(--tf-toast-icon-size);
+  place-items: center;
+  font-size: calc(var(--tf-toast-icon-size) * 0.8);
+  line-height: 1;
+}
+
+.tf-toast-icon-html > svg {
+  width: 100%;
+  height: 100%;
+}
+
 .tf-toast-icon--loading .tf-toast-icon-svg {
   color: var(--tf-toast-icon-color, var(--tf-toast-icon-loading));
 }
@@ -915,13 +966,37 @@
   grid-column: 2;
 }
 
+/* Typed so a radius the formula cannot use (several values like
+   "12px 12px 0 0", or a percentage) falls back to 0px instead of
+   invalidating the whole transform below. */
+@property --_tf-float-inset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* With a large border radius the card's corner is empty space, so the
+   floating close button moves in along the curve (a 45° point on a radius r
+   sits r × 0.29 in from the corner). Radii up to 12px keep the classic
+   position; the shift is capped for pill shapes. */
 .tf-toast-floating-bar {
+  --_tf-float-inset: min(
+    14px,
+    max(0px, calc((var(--tf-toast-border-radius) - 12px) * 0.29))
+  );
+
   position: absolute;
   top: 0;
   right: 0;
   transform: translate(
-    calc(var(--tf-toast-close-size) * var(--tf-toast-float-x)),
-    calc(var(--tf-toast-close-size) * var(--tf-toast-float-y))
+    calc(
+      var(--tf-toast-close-size) * var(--tf-toast-float-x) -
+        var(--_tf-float-inset)
+    ),
+    calc(
+      var(--tf-toast-close-size) * var(--tf-toast-float-y) +
+        var(--_tf-float-inset)
+    )
   );
   display: inline-flex;
   align-items: center;
@@ -929,6 +1004,12 @@
   height: var(--tf-toast-close-size);
   pointer-events: auto;
   z-index: 2;
+}
+
+/* A floating timestamp sits outside the card next to the close button;
+   keep the classic position for the whole bar so its gap stays. */
+.tf-toast-floating-bar:has(.tf-toast-created-at-float) {
+  --_tf-float-inset: 0px;
 }
 
 .tf-toast-created-at-float {

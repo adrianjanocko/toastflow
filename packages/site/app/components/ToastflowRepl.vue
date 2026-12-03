@@ -13,12 +13,24 @@ import LoadingPanel from "@/components/LoadingPanel.vue";
 type ReplFiles = Record<string, string>;
 
 declare const __TOASTFLOW_CORE_VERSION__: string | undefined;
-declare const __VUE_TOASTFLOW_VERSION__: string | undefined;
 declare const __TOASTFLOW_LOCAL_DEV__: boolean | undefined;
 
 const TOASTFLOW_CORE_VERSION = __TOASTFLOW_CORE_VERSION__ || "latest";
 const VUE_TOASTFLOW_VERSION = __VUE_TOASTFLOW_VERSION__ || "latest";
 const IS_LOCAL_DEV = Boolean(__TOASTFLOW_LOCAL_DEV__);
+
+// Site look for the example chrome (heading, control buttons) in every
+// preview, so the examples can keep their own minimal CSS. The `html body`
+// prefix wins over the examples' own rules.
+const PREVIEW_HEAD = `<style>
+html body { margin: 0; background: #000; }
+html body .demo-shell { gap: 16px; padding: 24px; color: #fafafa; font-family: "Schibsted Grotesk", system-ui, sans-serif; }
+html body .demo-shell h3 { margin: 0; font-size: 18px; }
+html body .demo-shell > div:first-child p { margin: 4px 0 0; color: #a1a1aa; font-size: 14px; }
+html body .demo-shell .control-label { color: #71717a; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+html body .demo-shell button { height: 34px; padding: 0 12px; border: 1px solid #232327; border-radius: 10px; background: #0f0f11; color: #fafafa; font: inherit; font-size: 13px; cursor: pointer; }
+html body .demo-shell button:hover { border-color: #2e2e33; background: #17171a; }
+</style>`;
 
 const props = withDefaults(
   defineProps<{
@@ -72,7 +84,13 @@ onErrorCaptured(function (error) {
       ? `Vue REPL runtime error: ${error.message}`
       : "Vue REPL runtime error.";
 
-  console.error("[toastflow-site] Vue REPL runtime error", error);
+  siteError(
+    "The live example hit an error",
+    "Reset the example or reload the page.",
+  );
+  if (import.meta.dev) {
+    console.error("[toastflow-site] Vue REPL runtime error", error);
+  }
   return false;
 });
 
@@ -94,7 +112,7 @@ function patchFilesForLocalDev(files: ReplFiles): ReplFiles {
   );
 }
 
-const shellEl = ref<HTMLElement | null>(null);
+const shellEl = shallowRef<HTMLElement | null>(null);
 let visibilityObserver: IntersectionObserver | null = null;
 
 // The REPL bundle (editor + compiler) is heavy — defer loading it until the
@@ -179,7 +197,13 @@ async function initRepl() {
       error instanceof Error
         ? `Failed to initialize Vue REPL: ${error.message}`
         : "Failed to initialize Vue REPL.";
-    console.error("[toastflow-site] Vue REPL init error", error);
+    siteError(
+      "The live example could not load",
+      "Check your connection and reload the page.",
+    );
+    if (import.meta.dev) {
+      console.error("[toastflow-site] Vue REPL init error", error);
+    }
   }
 }
 </script>
@@ -217,6 +241,7 @@ async function initRepl() {
           :show-open-source-map="false"
           :show-compile-output="false"
           :clear-console="true"
+          :preview-options="{ headHTML: PREVIEW_HEAD }"
           :auto-resize="true"
           :split-pane-options="{
             codeTogglerText: 'Code',
@@ -239,32 +264,73 @@ async function initRepl() {
 </template>
 
 <style scoped>
+/* Same black code surface as the docs code blocks and the studio panel. */
 .tf-repl-shell {
-  margin: 1rem 0 1.625rem;
+  margin: 1.5rem 0;
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: 0.875rem;
-  background: var(--ui-bg-elevated);
+  border: 1px solid #1f1f23;
+  border-radius: var(--site-radius-lg);
+  background: #000;
+  color: #e4e4e7;
 }
 
 .tf-repl-header {
   display: grid;
   gap: 0.25rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--ui-border);
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid #1f1f23;
 }
 
 .tf-repl-title {
   margin: 0;
-  color: var(--ui-text-highlighted);
-  font-size: 0.98rem;
+  color: #fff;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
 .tf-repl-description {
   margin: 0;
-  color: var(--ui-text-muted);
-  font-size: 0.88rem;
+  color: #a1a1aa;
+  font-size: 0.8125rem;
+}
+
+/* @vue/repl theme variables (it defines them on .vue-repl and .dark). */
+.tf-repl-shell .tf-repl-body :deep(.vue-repl) {
+  --bg: #000;
+  --bg-soft: #0c0c0e;
+  --border: #1f1f23;
+  --text-light: #a1a1aa;
+  --color-branding: #fff;
+  --color-branding-dark: #93c5fd;
+  --font-code: var(--font-mono);
+}
+
+/* The file tab bar ends in a hard-coded white (#1a1a1a in .dark) fade. */
+.tf-repl-shell :deep(.import-map-wrapper) {
+  /* Beats .dark .import-map-wrapper[data-v-…] from @vue/repl. */
+  background: none !important;
+}
+
+/* Syntax colors live on .CodeMirror (light set, .dark set keyed to the
+   page). Always use github-dark-default, like the docs code blocks. */
+.tf-repl-shell :deep(.CodeMirror) {
+  --base: #e6edf3;
+  --symbols: #e6edf3;
+  --brackets: #e6edf3;
+  --comment: #8b949e;
+  --keyword: #ff7b72;
+  --important: #ff7b72;
+  --qualifier: #ff7b72;
+  --string: #a5d6ff;
+  --number: #79c0ff;
+  --function: #d2a8ff;
+  --property: #79c0ff;
+  --variable: #ffa657;
+  --tags: #7ee787;
+  --attribute: #79c0ff;
+  --cursor: #fff;
+  --selected-bg: #264f78;
+  --selected-bg-non-focus: #1f2937;
 }
 
 .tf-repl-body {

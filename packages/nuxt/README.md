@@ -75,11 +75,12 @@ import {
 
 ## ⚙️ Module Options
 
-| Option             | Type                   |      Default       | Description                                |
-| :----------------- | :--------------------- | :----------------: | :----------------------------------------- |
-| 🛠️ `config`        | `Partial<ToastConfig>` |        `{}`        | Toast configuration passed to the plugin   |
-| 🎨 `css`           | `boolean`              |       `true`       | Include default styles                     |
-| 🧱 `componentName` | `string \| false`      | `"ToastContainer"` | Auto-registered client-only component name |
+| Option             | Type                   |      Default       | Description                                                                                                                                                                                |
+| :----------------- | :--------------------- | :----------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🛠️ `config`        | `Partial<ToastConfig>` |        `{}`        | Toast configuration passed to the plugin                                                                                                                                                   |
+| 🎨 `css`           | `boolean`              |       `true`       | Include default styles                                                                                                                                                                     |
+| 🧱 `componentName` | `string \| false`      | `"ToastContainer"` | Auto-registered client-only component name                                                                                                                                                 |
+| 🧩 `components`    | `boolean`              |       `true`       | Auto-register the remaining `vue-toastflow` components (`Toast`, `ToastProgress`, icons) under their export names; set `false` on name collisions and import from `nuxt-toastflow/runtime` |
 
 <details>
 <summary>💡 <strong>How does it work under the hood?</strong></summary>

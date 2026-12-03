@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { headlessFiles } from "@/data/repl-examples";
+import { headlessExampleMeta } from "@/data/repl-example-meta";
 </script>
 
 <template>
@@ -7,8 +8,8 @@ import { headlessFiles } from "@/data/repl-examples";
     :files="headlessFiles"
     main-file="main.ts"
     layout="vertical"
-    title="Headless rendering"
-    description="Trigger six different Toastflow workflows and render each toast through the ToastContainer slot."
-    :height="1200"
+    :title="headlessExampleMeta.title"
+    :description="headlessExampleMeta.description"
+    :height="headlessExampleMeta.height"
   />
 </template>

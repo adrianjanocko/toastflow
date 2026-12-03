@@ -53,11 +53,7 @@ const faviconHref = computed(
 const site = useSiteConfig();
 const route = useRoute();
 const { locale, locales, isEnabled, switchLocalePath } = useDocusI18n();
-const {
-  isEnabled: isAssistantEnabled,
-  panelWidth: assistantPanelWidth,
-  shouldPushContent,
-} = useAssistant();
+const { isEnabled: isAssistantEnabled } = useAssistant();
 
 const nuxtUiLocale = computed(
   () =>
@@ -109,13 +105,16 @@ useHead({
 
     return (seo.titleTemplate || "%s | Toastflow").replace("%s", titleChunk);
   },
-  meta: [{ name: "viewport", content: "width=device-width, initial-scale=1" }],
+  meta: [
+    { name: "viewport", content: "width=device-width, initial-scale=1" },
+    ...(seo.keywords ? [{ name: "keywords", content: seo.keywords }] : []),
+  ],
   link: computed(() => [
     {
       key: "icon-svg",
       rel: "icon",
       href: faviconHref.value,
-      type: faviconHref.value.endsWith(".svg") ? "image/svg+xml" : undefined,
+      ...(faviconHref.value.endsWith(".svg") ? { type: "image/svg+xml" } : {}),
     },
     {
       key: "icon-png",
@@ -134,7 +133,13 @@ useHead({
     { key: "manifest", rel: "manifest", href: "/site.webmanifest" },
     ...(isDocsRoute.value
       ? []
-      : [{ key: "canonical", rel: "canonical", href: canonicalUrl.value }]),
+      : [
+          {
+            key: "canonical",
+            rel: "canonical" as const,
+            href: canonicalUrl.value,
+          },
+        ]),
   ]),
   htmlAttrs: {
     lang,
@@ -145,7 +150,6 @@ useHead({
 useSeoMeta({
   title: () => seoTitle.value,
   description: () => seoDescription.value,
-  keywords: () => seo.keywords,
   robots: "index,follow",
   author: "Adrian Janocko",
   ogType: "website",
@@ -156,14 +160,14 @@ useSeoMeta({
   ogDescription: () => seoDescription.value,
   ogImage: () => seoImage.value,
   ogImageAlt: () => seoImageAlt.value,
-  ogImageWidth: 1252,
-  ogImageHeight: 679,
+  ogImageWidth: 2400,
+  ogImageHeight: 1254,
   twitterCard: "summary_large_image",
   twitterTitle: () => seoTitle.value,
   twitterDescription: () => seoDescription.value,
   twitterImage: () => seoImage.value,
   twitterImageAlt: () => seoImageAlt.value,
-  themeColor: "#0ea5e9",
+  themeColor: "#000000",
 });
 
 if (isEnabled.value) {
@@ -213,42 +217,54 @@ const { subNavigationMode } = useSubNavigation(navigation);
   <UApp :locale="nuxtUiLocale">
     <NuxtLoadingIndicator color="var(--ui-primary)" />
 
-    <div
-      :class="[
-        isDocsRoute && isAssistantEnabled && shouldPushContent
-          ? 'transition-[margin-right] duration-200 ease-linear will-change-[margin-right]'
-          : '',
-        { 'tf-docs-shell': isDocsRoute },
-        { 'docus-sub-header': isDocsRoute && subNavigationMode === 'header' },
-      ]"
-      :style="{
-        marginRight:
-          isDocsRoute && isAssistantEnabled && shouldPushContent
-            ? `${assistantPanelWidth}px`
-            : '0',
-      }"
-    >
-      <AppHeader v-if="isDocsRoute && $route.meta.header !== false" />
-      <NuxtLayout>
-        <NuxtPage />
-      </NuxtLayout>
-      <AppFooter v-if="isDocsRoute && $route.meta.footer !== false" />
+    <!-- Same flex shell as Docus: the assistant USidebar is a flex sibling whose
+         gap element pushes the content aside. Its fixed container has no
+         background of its own, so rendering it outside this row makes it
+         overlay (and show through) the page. -->
+    <div class="flex">
+      <div
+        class="min-w-0 flex-1"
+        :class="[
+          { 'tf-docs-shell': isDocsRoute },
+          {
+            'docus-sub-header': isDocsRoute && subNavigationMode === 'header',
+          },
+        ]"
+      >
+        <AppHeader v-if="$route.meta.header !== false" />
+        <NuxtLayout>
+          <NuxtPage />
+        </NuxtLayout>
+        <AppFooter v-if="$route.meta.footer !== false" />
+
+        <ClientOnly>
+          <LazyUContentSearch
+            placeholder="Search the docs…"
+            :files="files"
+            :navigation="navigation"
+            :color-mode="!forcedColorMode"
+          >
+            <template #footer>
+              <div class="site-search-footer" aria-hidden="true">
+                <span><UKbd value="↑" /><UKbd value="↓" /> navigate</span>
+                <span><UKbd value="enter" /> open</span>
+                <span><UKbd value="escape" /> close</span>
+              </div>
+            </template>
+          </LazyUContentSearch>
+          <LazyAssistantFloatingInput
+            v-if="isDocsRoute && isAssistantEnabled"
+          />
+        </ClientOnly>
+      </div>
+
+      <ClientOnly v-if="isAssistantEnabled">
+        <LazyAssistantPanel />
+      </ClientOnly>
     </div>
 
-    <ClientOnly>
-      <LazyUContentSearch
-        v-if="isDocsRoute"
-        :files="files"
-        :navigation="navigation"
-        :color-mode="!forcedColorMode"
-      />
-      <template v-if="isDocsRoute && isAssistantEnabled">
-        <LazyAssistantPanel />
-        <LazyAssistantFloatingInput />
-      </template>
-    </ClientOnly>
-
-    <ToastContainer v-if="isDocsRoute" />
+    <ToastContainer />
+    <DocsHeadlessContainer />
   </UApp>
 </template>
 
@@ -273,7 +289,31 @@ html {
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
     gap: 2.5rem;
-    align-items: start;
+    /* Columns stretch to the row height so their sticky navs can follow
+       the scroll. */
+  }
+
+  /* Readable line length on very wide screens. */
+  .tf-docs-shell
+    main
+    > div
+    > [data-slot="root"]
+    > [data-slot="center"]
+    > [data-slot="root"]
+    > [data-slot="center"]
+    > * {
+    max-width: 64rem;
+  }
+
+  /* No table of contents (e.g. Ask AI panel open): use the full width. */
+  .tf-docs-shell
+    main
+    > div
+    > [data-slot="root"]
+    > [data-slot="center"]
+    > [data-slot="root"]
+    > [data-slot="center"]:only-child {
+    grid-column: 1 / -1;
   }
 
   .tf-docs-shell main > div > [data-slot="root"] > [data-slot="left"] {

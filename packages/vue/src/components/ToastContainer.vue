@@ -19,6 +19,7 @@ import type {
   ToastPosition,
   ToastStore,
 } from "toastflow-core";
+import { toCssLength } from "toastflow-core";
 import { toastStoreKey } from "../symbols";
 import { getToastStore } from "../toast";
 import {
@@ -75,12 +76,12 @@ function scheduleTargetCheck(): void {
   }
   targetCheckHandle = setTimeout(function () {
     targetCheckHandle = null;
-    warnUnmountedTargets(toasts.value);
+    warnUnmountedTargets(store, toasts.value);
   }, 0);
 }
 
 onMounted(function () {
-  registerContainer(props.id);
+  registerContainer(store, props.id);
 
   unsubscribeState = store.subscribe(function (state) {
     toasts.value = state.toasts;
@@ -123,7 +124,11 @@ onUnmounted(function () {
   if (typeof window !== "undefined") {
     window.removeEventListener("resize", updateStackMetrics);
   }
-  unregisterContainer(props.id);
+  for (const cleanup of moveCleanup.values()) {
+    cleanup();
+  }
+  moveCleanup.clear();
+  unregisterContainer(store, props.id);
 });
 
 function getProgressResetKey(id: ToastId): number {
@@ -188,8 +193,15 @@ function stackConfig(position: ToastPosition): ToastConfig {
   return stackConfigs.value[position] ?? { ...baseConfig, position };
 }
 
+// The store already turns numbers into px; this keeps the types honest.
+function cssLength(value: string | number): string {
+  return String(toCssLength(value));
+}
+
 function stackStyle(position: ToastPosition): Record<string, string> {
-  const { offset, width } = stackConfig(position);
+  const config = stackConfig(position);
+  const offset = cssLength(config.offset);
+  const width = cssLength(config.width);
   const responsiveMaxWidth = `calc(100vw - (${offset}) - (${offset}))`;
   // Lock the stack width, so it doesn't collapse when leaving items get absolute-positioned
   const style: Record<string, string> = {
@@ -319,7 +331,10 @@ function handleDismiss(id: ToastId) {
   store.dismiss(id);
 }
 
-function toPx(value: string, fallback: number): number {
+function toPx(value: string | number, fallback: number): number {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : fallback;
+  }
   const trimmed = value.trim();
   if (!trimmed) {
     return fallback;
@@ -339,12 +354,12 @@ function toPx(value: string, fallback: number): number {
 }
 
 function stackInnerStyle(position: ToastPosition): Record<string, string> {
-  return { gap: stackConfig(position).gap };
+  return { gap: cssLength(stackConfig(position).gap) };
 }
 
 function itemStyle(toast: ToastInstance): Record<string, string> {
   return {
-    width: toast.width,
+    width: cssLength(toast.width),
     maxWidth: "100%",
   };
 }
@@ -409,14 +424,15 @@ function refreshTransitionDurations() {
 interface CachedPosition {
   layoutTop: number;
   height: number;
+  width: number;
   parentHeight: number;
-  parentWidth: number;
   viewportTop: number;
   viewportLeft: number;
 }
 
 const positionCache = new WeakMap<Element, CachedPosition>();
-const moveCleanup = new WeakMap<Element, () => void>();
+// Map (not WeakMap) so in-flight move transitions can be cancelled on unmount.
+const moveCleanup = new Map<Element, () => void>();
 
 // layoutTop/height (offset-based, ignores transforms) anchor the leave pin;
 // viewportTop/Left (visual, includes in-flight transforms) feed the FLIP.
@@ -425,8 +441,8 @@ function measurePosition(el: HTMLElement, parent: HTMLElement): CachedPosition {
   return {
     layoutTop: el.offsetTop,
     height: el.offsetHeight,
+    width: el.offsetWidth,
     parentHeight: parent.clientHeight,
-    parentWidth: parent.clientWidth,
     viewportTop: rect.top,
     viewportLeft: rect.left,
   };
@@ -462,6 +478,11 @@ function collectItems(): HTMLElement[] {
 // bottom edge) unless the user scrolled away. Recorded before the update,
 // re-applied before the FLIP measures so the jump rides the move animation.
 const scrollPinState = new Map<HTMLElement, boolean>();
+// Distance from the bottom edge still treated as pinned. Must absorb the few
+// pixels of scroll padding/layout that settle after a stack first becomes
+// scrollable (a 4px tolerance lost the pin right after activation), while
+// staying well below a deliberate user scroll.
+const SCROLL_PIN_TOLERANCE = 16;
 
 function collectScrollStacks(): HTMLElement[] {
   const root = rootEl.value;
@@ -481,7 +502,7 @@ onBeforeUpdate(function () {
     }
     scrollPinState.set(
       el,
-      el.scrollHeight - el.scrollTop - el.clientHeight < 4,
+      el.scrollHeight - el.scrollTop - el.clientHeight <= SCROLL_PIN_TOLERANCE,
     );
   }
 
@@ -651,7 +672,10 @@ function moveFocusToNeighbour(element: HTMLElement, parent: HTMLElement) {
 function beforeLeave(el: Element) {
   const element = el as HTMLElement;
   const parent = element.parentElement;
-  if (!parent || parent.children.length <= 1) {
+  // Pin even a lone toast: left in flow, it would hold its slot for the whole
+  // leave animation, so a toast shown meanwhile lands below it and snaps up
+  // (unanimated) once the leaver is removed from the DOM.
+  if (!parent) {
     return;
   }
 
@@ -668,17 +692,20 @@ function beforeLeave(el: Element) {
     (position.startsWith("bottom-") ||
       parent.classList.contains("tf-toast-stack-inner--bottom"));
 
-  const { layoutTop: top, height, parentHeight, parentWidth } = cached;
+  const { layoutTop: top, height, width, parentHeight, viewportLeft } = cached;
 
   // Pin at the layout position (one slot past the visible window when the
   // removal follows an eviction insert) and keep any in-flight move
   // transition running: the leaving toast glides out past the stack edge
   // instead of freezing under the neighbour that shifts into its place.
+  // Keep the toast's own width and on-screen x position: a new toast with a
+  // different `width` resizes the stack, and pinning to the stack width
+  // made the leaving toast jump to it for a frame.
   element.style.position = "absolute";
   element.style.zIndex = "0";
-  element.style.width = `${parentWidth}px`;
-  element.style.left = "0";
-  element.style.right = "0";
+  element.style.width = `${width}px`;
+  element.style.left = `${viewportLeft - parent.getBoundingClientRect().left}px`;
+  element.style.right = "auto";
 
   if (isBottom) {
     const bottom = parentHeight - (top + height);
@@ -692,6 +719,10 @@ function beforeLeave(el: Element) {
 
 function afterLeave(el: Element) {
   const element = el as HTMLElement;
+
+  // A move interrupted by the leave never fires transitionend; drop its
+  // listener so moveCleanup doesn't retain the detached element.
+  moveCleanup.get(element)?.();
 
   element.style.position = "";
   element.style.zIndex = "";
@@ -755,9 +786,18 @@ watch(
         }
       }
       if (newest) {
+        // Width: wide enough for every toast in the stack. Using only the
+        // newest toast's width squeezed wider toasts and made them jump
+        // when the newest one left.
+        const widths = [
+          ...new Set(byPos[position].map((toast) => toast.width)),
+        ].filter(Boolean);
+        const width =
+          widths.length > 1 ? `max(${widths.join(", ")})` : newest.width;
         next[position] = {
           ...baseConfig,
           ...newest,
+          width,
           position,
           animation: {
             ...baseConfig.animation,

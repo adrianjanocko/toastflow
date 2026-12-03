@@ -81,7 +81,7 @@ export function useGitHubStars(owner: string, repo: string) {
       writeCache(count);
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
-      console.warn("[toastflow] Failed to fetch GitHub stars:", error.value);
+      // Fails silently: the star count stays hidden.
     } finally {
       isLoading.value = false;
     }

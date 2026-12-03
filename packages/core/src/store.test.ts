@@ -95,6 +95,82 @@ describe("createToastStore", () => {
     });
   });
 
+  describe("manual progress", () => {
+    it("has no timer while progress is a number", () => {
+      const store = createToastStore({ duration: 1000 });
+      store.show("Importing", { progress: 0 });
+
+      vi.advanceTimersByTime(10_000);
+      expect(visibleToasts(store)).toHaveLength(1);
+      expect(visibleToasts(store)[0]!.progressBar).toBe(true);
+    });
+
+    it("keeps the progress bar with an infinite duration", () => {
+      const store = createToastStore({ duration: Infinity });
+      store.show("Importing", { progress: 0.2 });
+
+      expect(visibleToasts(store)[0]!.progressBar).toBe(true);
+    });
+
+    it("clamps values to 0..1 and treats non-numbers as no progress", () => {
+      const store = createToastStore({ duration: Infinity });
+      const id = store.show("Importing", { progress: -2 });
+      expect(store.getState().toasts[0]!.progress).toBe(0);
+
+      store.update(id, { progress: Number.NaN });
+      expect(store.getState().toasts[0]!.progress).toBeNull();
+
+      store.update(id, { progress: 0.5 });
+      expect(store.getState().toasts[0]!.progress).toBe(0.5);
+    });
+
+    it("dismisses the toast when progress reaches 1", () => {
+      const store = createToastStore({ duration: Infinity });
+      const id = store.show("Importing", { progress: 0 });
+
+      store.update(id, { progress: 0.6 });
+      expect(visibleToasts(store)).toHaveLength(1);
+
+      store.update(id, { progress: 1 });
+      const toast = store.getState().toasts.find((t) => t.id === id);
+      expect(toast?.phase).toBe("leaving");
+      expect(toast?.progress).toBe(1);
+    });
+
+    it("does not emit timer-reset for progress updates", () => {
+      const store = createToastStore({ duration: 1000 });
+      const events: ToastEvent[] = [];
+      store.subscribeEvents((event) => events.push(event));
+      const id = store.show("Importing", { progress: 0 });
+
+      store.update(id, { progress: 0.3 });
+      expect(events.map((e) => e.kind)).toEqual(["update"]);
+    });
+
+    it("returns to the duration timer with progress null", () => {
+      const store = createToastStore({ duration: 1000 });
+      const id = store.show("Importing", { progress: 0.4 });
+
+      vi.advanceTimersByTime(5000);
+      store.update(id, { progress: null, type: "success", title: "Done" });
+      expect(visibleToasts(store)).toHaveLength(1);
+
+      vi.advanceTimersByTime(1000);
+      const toast = store.getState().toasts.find((t) => t.id === id);
+      expect(toast?.phase).toBe("leaving");
+    });
+
+    it("ignores hover pause and resume", () => {
+      const store = createToastStore({ duration: 1000 });
+      const id = store.show("Importing", { progress: 0 });
+
+      store.pause(id);
+      store.resume(id);
+      vi.advanceTimersByTime(10_000);
+      expect(visibleToasts(store)).toHaveLength(1);
+    });
+  });
+
   describe("maxVisible eviction", () => {
     it("evicts the oldest toast when capacity is exceeded", () => {
       const store = createToastStore({ maxVisible: 2, duration: Infinity });
@@ -236,6 +312,22 @@ describe("createToastStore", () => {
   });
 
   describe("pause / resume", () => {
+    it("resume is a no-op for a toast that is already leaving", () => {
+      const store = createToastStore({
+        duration: 1000,
+        pauseStrategy: "reset",
+      });
+      const id = store.show("Hello");
+      const events: ToastEvent[] = [];
+      store.subscribeEvents((event) => events.push(event));
+
+      store.dismissAll();
+      store.resume(id);
+
+      expect(events).toEqual([]);
+      expect(vi.getTimerCount()).toBe(1); // only the clear-all removal
+    });
+
     it("resume strategy continues with the remaining time", () => {
       const store = createToastStore({
         duration: 1000,

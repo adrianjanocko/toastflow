@@ -257,6 +257,7 @@ function dropDevOnlyRootPrerender(nitroConfig: {
 export default defineNuxtConfig({
   extends: ["docus"],
   modules: ["@nuxtjs/sitemap"],
+  css: ["vue-toastflow/styles.css"],
   // In `nuxt dev` the REPL loads the local workspace builds (see
   // ToastflowRepl.vue) so unpublished features are testable; production
   // stays on the pinned CDN versions.
@@ -297,11 +298,11 @@ export default defineNuxtConfig({
   fonts: {
     families: [
       {
-        name: "Manrope",
+        name: "Schibsted Grotesk",
         provider: "google",
         weights: [400, 500, 600, 700, 800],
       },
-      { name: "Fraunces", provider: "google", weights: [600, 700] },
+      { name: "JetBrains Mono", provider: "google", weights: [400, 500] },
     ],
   },
   vite: {
@@ -316,11 +317,9 @@ export default defineNuxtConfig({
     },
     optimizeDeps: {
       include: [
-        "@highlightjs/vue-plugin",
-        "highlight.js/lib/common",
+        "highlight.js/lib/core",
         "remark-emoji",
         "remark-mdc",
-        "vue-snowfall",
         "@giscus/vue",
       ],
       exclude: ["@vue/repl"],
@@ -344,6 +343,28 @@ export default defineNuxtConfig({
       },
     },
   },
+  // Built-in node:sqlite (Node >= 22.5) instead of the native better-sqlite3
+  // addon, which has no prebuilt binary for current Node on Windows.
+  content: {
+    experimental: {
+      sqliteConnector: "native",
+    },
+    // Code is always on a black surface (like the home page), so one dark
+    // theme serves both color modes.
+    build: {
+      markdown: {
+        highlight: {
+          theme: {
+            // Code blocks are always black; Docus adds its own "light"
+            // theme, so override that one too.
+            default: "github-dark-default",
+            dark: "github-dark-default",
+            light: "github-dark-default",
+          },
+        },
+      },
+    },
+  },
   site: {
     url: "https://www.toastflow.top",
     name: "Toastflow",
@@ -352,11 +373,11 @@ export default defineNuxtConfig({
     domain: "https://www.toastflow.top",
     title: "Toastflow",
     description:
-      "Accessible toast notifications for Vue, Nuxt, and headless apps.",
+      "Toastflow is an open-source (MIT) toast notification library for Vue 3 and Nuxt 3/4. Packages: toastflow-core (framework-agnostic store, about 4 kB min+gzip, no dependencies), vue-toastflow (Vue renderer, about 22 kB with the core) and nuxt-toastflow (Nuxt module with auto-imports). Features: typed API, queues per position, loading toasts, action buttons, duplicate prevention, swipe to dismiss, multiple containers, global state and events, CSS-variable theming, headless rendering, accessible aria-live announcements. Install: npm install vue-toastflow (Vue) or npm install nuxt-toastflow (Nuxt).",
     full: {
       title: "Toastflow",
       description:
-        "Accessible toast notifications for Vue, Nuxt, and headless apps.",
+        "Toastflow is an open-source (MIT) toast notification library for Vue 3 and Nuxt 3/4. Packages: toastflow-core (framework-agnostic store, about 4 kB min+gzip, no dependencies), vue-toastflow (Vue renderer, about 22 kB with the core) and nuxt-toastflow (Nuxt module with auto-imports). Features: typed API, queues per position, loading toasts, action buttons, duplicate prevention, swipe to dismiss, multiple containers, global state and events, CSS-variable theming, headless rendering, accessible aria-live announcements. Install: npm install vue-toastflow (Vue) or npm install nuxt-toastflow (Nuxt).",
     },
   },
   routeRules: {
@@ -417,7 +438,7 @@ export default defineNuxtConfig({
     public: {
       toastflowVersion: toastflowPackage.version ?? "0.0.0",
       toastflowReleasedAt,
-      seasonalMode: envValue("NUXT_PUBLIC_SEASONAL_MODE", "off"),
+      seasonalMode: envValue("NUXT_PUBLIC_SEASONAL_MODE", "auto"),
       umamiWebsiteId: envValue("NUXT_PUBLIC_UMAMI_WEBSITE_ID"),
       giscus: {
         repo: envValue("NUXT_PUBLIC_GISCUS_REPO"),

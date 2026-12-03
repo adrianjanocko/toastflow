@@ -74,7 +74,7 @@ export default defineNuxtConfig({
 - 🎯 **Typed from core to UI** — full TypeScript, no `any`
 - 🎨 **CSS-first theming** — override CSS variables, no JS config needed
 - 📚 **Queue & stack management** — `maxVisible`, auto-queue, smooth animations
-- ⏱️ **Timer controls** — pause on hover, progress bars, loading toasts
+- ⏱️ **Timer controls** — pause on hover, timed or manual progress bars, loading toasts
 - 🧩 **Composable architecture** — slots, events, headless mode
 - 🔌 **Framework-agnostic core** — bring your own renderer
 

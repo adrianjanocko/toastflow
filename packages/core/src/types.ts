@@ -29,9 +29,27 @@ export type ToastOrder = "newest" | "oldest";
  * Determines how the timer behaves after an interaction pause.
  */
 export type PauseStrategy = "resume" | "reset";
+
+/**
+ * Direction a toast can be swiped away in.
+ */
+export type ToastSwipeDirection = "left" | "right" | "up" | "down";
 /**
  * Semantic type that controls the toast's appearance.
  */
+/**
+ * A custom toast icon: a string renders as HTML (an emoji, text or an inline
+ * `<svg>`, through `sanitizer` when configured); renderers may also accept
+ * their own components (vue-toastflow: a Vue component, passed through markRaw).
+ */
+export type ToastIcon = string | object;
+
+/**
+ * A CSS length: a number means pixels (`16` → `"16px"`), a string is used
+ * as is (`"1rem"`, `"calc(…)"`).
+ */
+export type ToastLength = string | number;
+
 export type ToastType =
   "loading" | "default" | "success" | "error" | "info" | "warning" | "custom";
 /**
@@ -47,7 +65,9 @@ export type ToastEventKind = "duplicate" | "timer-reset" | "update";
  * Payload emitted whenever the store dispatches a toast event.
  */
 export interface ToastEvent {
+  /** Id of the toast the event is about. */
   id: ToastId;
+  /** What happened: `duplicate`, `timer-reset` or `update`. */
   kind: ToastEventKind;
 }
 
@@ -60,8 +80,11 @@ export type ToastLoadingInput<T> = Promise<T> | (() => Promise<T>);
  * Text and rendering options for the loading helper phases.
  */
 export interface ToastLoadingConfig<T> {
+  /** Content shown while the work runs. */
   loading: ToastContentInput;
+  /** Content once it resolves; a function receives the result. */
   success: ToastLoadingRender<T>;
+  /** Content once it rejects; a function receives the error. */
   error: ToastLoadingRender<unknown>;
 }
 
@@ -69,9 +92,13 @@ export interface ToastLoadingConfig<T> {
  * CSS class names used to animate toasts.
  */
 export interface ToastAnimation {
+  /** Prefix of the enter, leave and move transition classes. (Default: "Toastflow__animation") */
   name: string;
+  /** Class added when a duplicate bumps a visible toast. (Default: "Toastflow__animation-bump") */
   bump: string;
+  /** Class added to every toast during `dismissAll()`. (Default: "Toastflow__animation-clearAll") */
   clearAll: string;
+  /** Class added when a toast is updated in place. (Default: "Toastflow__animation-update") */
   update: string;
 }
 
@@ -79,12 +106,19 @@ export interface ToastAnimation {
  * Minimal context shared with lifecycle and click callbacks.
  */
 export interface ToastContext {
+  /** Toast id. */
   id: ToastId;
+  /** Stack the toast is in. */
   position: ToastPosition;
+  /** Toast type. */
   type: ToastType;
+  /** Title text. */
   title: string;
+  /** Description text. */
   description: string;
+  /** Creation time in ms since the epoch. */
   createdAt: number;
+  /** Target container, when the toast has one. */
   containerId?: string;
 }
 
@@ -106,44 +140,54 @@ export type ToastButtonsLayout = "row" | "column";
 
 /**
  * Single action button rendered inside a toast.
- * Use `label` for plain text or `html`.
+ * Use `label` for plain text or a renderer component (vue-toastflow: a Vue
+ * component, passed through markRaw), or `html` for markup.
  */
 export type ToastButton = ToastButtonText | ToastButtonHtml;
 
 interface ToastButtonBase {
-  /**
-   * Optional identifier you can use as a stable key in renderers.
-   */
+  /** Stable key for renderers. */
   id?: string;
   /**
-   * Accessible label for icon-only buttons or custom HTML.
+   * Accessible label; set it when the button has no text (icon or HTML
+   * content).
    */
   ariaLabel?: string;
-  /**
-   * Optional CSS class.
-   */
+  /** Extra CSS class. */
   className?: string;
   /**
    * Dismiss the toast before `onClick` runs. (Default: false)
    */
   dismissOnClick?: boolean;
   /**
-   * Dismiss the toast automatically after `onClick` runs. (Default: false)
+   * Dismiss the toast after `onClick` runs. Ignored when `dismissOnClick` is
+   * also set; the toast is dismissed once. (Default: false)
    */
   dismissAfterClick?: boolean;
-  /**
-   * Called when the button is clicked.
-   */
+  /** Click handler. */
   onClick?(ctx: ToastContext, event: MouseEvent): void;
 }
 
 export interface ToastButtonText extends ToastButtonBase {
-  label: string;
+  /**
+   * Plain text, or a renderer component (vue-toastflow: a Vue component, e.g.
+   * `markRaw(StarIcon)`; set `ariaLabel` when it has no text). The toast
+   * `icon` takes the [same kinds of
+   * values](https://www.toastflow.top/docs/api/configuration#icons-and-button-content).
+   */
+  label: string | object;
+  /** Not allowed together with `label`. */
   html?: never;
 }
 
 export interface ToastButtonHtml extends ToastButtonBase {
+  /**
+   * Button content as HTML, always rendered as HTML (`supportHtml` only
+   * applies to title and description). Passed through `sanitizer` when one is
+   * set.
+   */
   html: string;
+  /** Not allowed together with `html`. */
   label?: never;
 }
 
@@ -166,90 +210,73 @@ export interface ToastButtonsConfig {
   /**
    * Gap between individual buttons. (Default: "calc(var(--tf-toast-gap) / 2)")
    */
-  gap?: string;
+  gap?: ToastLength;
   /**
    * Spacing between the button group and the toast content. (Default: "calc(var(--tf-toast-gap) / 2)")
    */
-  contentGap?: string;
+  contentGap?: ToastLength;
 }
 
 /**
  * Global configuration that shapes how toasts look and behave.
  */
 export interface ToastConfig {
-  /**
-   * Distance from the viewport edge where toasts start. (Default: "16px")
-   */
-  offset: string;
-  /**
-   * Gap between toasts stacked at the same position. (Default: "8px")
-   */
-  gap: string;
-  /**
-   * z-index applied to the toast container. (Default: 9999)
-   */
+  /** Distance from the viewport edge. (Default: "16px") */
+  offset: ToastLength;
+  /** Gap between toasts in the same stack. (Default: "8px") */
+  gap: ToastLength;
+  /** z-index of the toast container. (Default: 9999) */
   zIndex: number;
-  /**
-   * Fixed width applied to each toast. (Default: "350px")
-   */
-  width: string;
-  /**
-   * Enable scrolling when a stack grows taller than the viewport. (Default: false)
-   */
+  /** Toast width. (Default: "350px") */
+  width: ToastLength;
+  /** Scroll the stack when it grows taller than the viewport. (Default: false) */
   overflowScroll: boolean;
   /**
-   * Render this toast only inside the `<ToastContainer>` whose `id` prop matches.
-   * Toasts without a containerId render only in containers without an `id`.
+   * Render the toast only in the `<ToastContainer>` with this `id`; toasts
+   * without one render only in containers without an `id`
+   * ([details](https://www.toastflow.top/docs/vue/multiple-containers)).
    * (Default: undefined)
    */
   containerId?: string;
 
   /**
-   * Time in milliseconds before a toast auto-dismisses.
-   * Use Infinity or 0 to keep it visible until manually dismissed.
-   * (Default: 5000)
+   * Auto-dismiss delay in ms; `Infinity` or `0` keeps the toast until it is
+   * dismissed. (Default: 5000)
    */
   duration: number;
   /**
-   * Maximum number of visible toasts per position; extra items are evicted. (Default: 5)
+   * Visible toasts per position; extra ones are evicted (or queued with
+   * `queue`). `<= 0` means no cap; fractions are floored and non-finite values
+   * fall back to the default. (Default: 5)
    */
   maxVisible: number;
-  /**
-   * When true, overflowed toasts are queued and shown when space frees up instead of evicting. (Default: false)
-   */
+  /** Queue overflowing toasts instead of evicting them. (Default: false) */
   queue: boolean;
-  /**
-   * Default stack position used when none is provided. (Default: "top-right")
-   */
+  /** Viewport anchor for the stack. (Default: "top-right") */
   position: ToastPosition;
-  /**
-   * Alignment of data in the toast. (Default: "left")
-   */
+  /** Text direction inside the toast body. (Default: "left") */
   alignment: ToastAlignment;
-  /**
-   * Alignment of toast progress. (Default: "right-to-left")
-   */
+  /** Direction the progress bar shrinks in. (Default: "right-to-left") */
   progressAlignment: ToastProgressAlignment;
 
   /**
-   * When true, skip showing identical toasts that are still visible. (Default: false)
+   * Skip a toast identical to a visible one (same container, position, type,
+   * title and description). (Default: false)
    */
   preventDuplicates: boolean;
   /**
-   * Controls whether new toasts appear before or after older ones. (Default: "newest")
+   * Where new toasts go in the stack, and which end is evicted first.
+   * (Default: "newest")
    */
   order: ToastOrder;
 
-  /**
-   * When enabled, render a progress bar for finite durations. (Default: true)
-   */
+  /** Show a progress bar for finite durations. (Default: true) */
   progressBar: boolean;
-  /**
-   * Pause the timer while the toast is hovered. (Default: true)
-   */
+  /** Pause the timer on hover or touch. (Default: true) */
   pauseOnHover: boolean;
   /**
-   * Whether resuming should continue the remaining time or restart it. (Default: "resume")
+   * `"resume"` continues the remaining time, `"reset"` restarts the full
+   * duration. (Default: "resume")
    */
   pauseStrategy: PauseStrategy;
 
@@ -259,22 +286,27 @@ export interface ToastConfig {
    */
   animation: Partial<ToastAnimation>;
 
-  /**
-   * Show a close button inside each toast. (Default: true)
-   */
+  /** Show the floating close button. (Default: true) */
   closeButton: boolean;
-  /**
-   * Show the icon inside each toast. (Default: true)
-   */
+  /** Show the type icon. (Default: true) */
   showIcon: boolean;
   /**
-   * Allow closing a toast by clicking anywhere on it. (Default: false)
+   * Replaces the type icon, including the loading spinner. A string renders as
+   * HTML (an emoji, text or an inline `<svg>`) through `sanitizer` when one is
+   * set, so pass trusted markup. Renderers may accept a component
+   * (vue-toastflow: `markRaw(GiftIcon)`). `showIcon: false` still hides it.
+   * (Default: the icon of the toast type)
    */
+  icon?: ToastIcon;
+  /** Dismiss the toast when its body is clicked. (Default: false) */
   closeOnClick: boolean;
-  /**
-   * Allow dismissing a toast by swiping/dragging it to the right. (Default: false)
-   */
+  /** Dismiss the toast with a swipe or drag. (Default: false) */
   swipeToDismiss: boolean;
+  /**
+   * Direction(s) a toast can be swiped away in, e.g. `"up"` or `["left",
+   * "right"]`. Unknown values are ignored. (Default: "right")
+   */
+  swipeDirection: ToastSwipeDirection | ToastSwipeDirection[];
 
   /**
    * Optional action buttons rendered inside a toast.
@@ -282,51 +314,51 @@ export interface ToastConfig {
   buttons?: ToastButtonsConfig;
 
   /**
-   * Per-toast CSS variable overrides applied as inline styles on the toast element.
-   * Allows programmatic control over any visual token without writing CSS.
+   * CSS variable overrides (`bg`, `color`, `accentColor`, …), global or per
+   * toast; per-toast values merge over global ones
+   * ([details](https://www.toastflow.top/docs/global/styling)).
    */
   css?: ToastCSSOverrides;
 
   /**
-   * When true, title/description may contain HTML. (Default: false)
+   * Allow HTML in title and description; use trusted content only. (Default:
+   * false)
    */
   supportHtml: boolean;
   /**
-   * Sanitizes HTML before it is rendered via `supportHtml` or `button.html`
-   * (e.g. wire up DOMPurify here). When omitted, HTML renders as-is — only
-   * enable HTML for trusted content in that case. If the sanitizer throws,
-   * the content is dropped instead of rendered raw.
+   * Sanitizes HTML (`supportHtml`, button `html`, string `icon`) before it
+   * renders, e.g. with DOMPurify
+   * ([details](https://www.toastflow.top/docs/global/styling#sanitizer-hook)).
    */
   sanitizer?: (html: string) => string;
 
-  /**
-   * Show the createdAt timestamp in the rendered toast. (Default: false)
-   */
+  /** Show a timestamp badge on the toast. (Default: false) */
   showCreatedAt: boolean;
   /**
-   * Format the createdAt timestamp when displayed.
+   * Formats the timestamp
+   * ([details](https://www.toastflow.top/docs/api/configuration#timestamps)).
    * (Default: locale time formatter with ISO fallback)
    */
   createdAtFormatter: (createdAt: number) => string;
 
   /**
-   * Called after the toast is added to state.
+   * Called once, when the toast first becomes visible. A queued toast mounts
+   * when it leaves the queue; a toast moved back into a queue by `update()`
+   * does not mount again.
    */
   onMount?(ctx: ToastContext): void;
 
   /**
-   * Called after the toast is removed from state.
+   * Called once after a mounted toast is removed from state, including one
+   * dismissed while parked in a queue. Never called for a toast that was never
+   * visible.
    */
   onUnmount?(ctx: ToastContext): void;
 
-  /**
-   * Called when the toast is clicked.
-   */
+  /** Called when the toast body is clicked. */
   onClick?(ctx: ToastContext, event: MouseEvent): void;
 
-  /**
-   * Called right before a toast starts leaving.
-   */
+  /** Called right before the toast starts leaving. */
   onClose?(ctx: ToastContext): void;
 }
 
@@ -355,6 +387,12 @@ export interface ToastCSSOverrides {
   /** `--tf-toast-bg` */
   bg?: string;
   /**
+   * Layered over `bg`, e.g. a `linear-gradient(...)`. `bg` stays the solid
+   * color the close button, action buttons and timestamp default to.
+   * `--tf-toast-bg-image`
+   */
+  bgImage?: string;
+  /**
    * `--tf-toast-color` — also cascades to `titleColor` and `descriptionColor`
    * when those are not explicitly set, because accent classes pin them to
    * type-specific values that would otherwise ignore a plain `color` override.
@@ -363,40 +401,40 @@ export interface ToastCSSOverrides {
   /** `--tf-toast-border-color` */
   borderColor?: string;
   /** `--tf-toast-border-radius` */
-  borderRadius?: string;
+  borderRadius?: ToastLength;
   /** `--tf-toast-border-width` */
-  borderWidth?: string;
+  borderWidth?: ToastLength;
   /** `--tf-toast-padding` */
-  padding?: string;
+  padding?: ToastLength;
   /** `--tf-toast-font-family` */
   fontFamily?: string;
   /** `--tf-toast-gap` */
-  gap?: string;
+  gap?: ToastLength;
 
   // -- Title --
 
   /** `--tf-toast-title-color` */
   titleColor?: string;
   /** `--tf-toast-title-font-size` */
-  titleFontSize?: string;
+  titleFontSize?: ToastLength;
   /** `--tf-toast-title-font-weight` */
-  titleFontWeight?: string;
+  titleFontWeight?: string | number;
   /** `--tf-toast-title-line-height` */
-  titleLineHeight?: string;
+  titleLineHeight?: string | number;
 
   // -- Description --
 
   /** `--tf-toast-description-color` */
   descriptionColor?: string;
   /** `--tf-toast-description-font-size` */
-  descriptionFontSize?: string;
+  descriptionFontSize?: ToastLength;
   /** `--tf-toast-description-line-height` */
-  descriptionLineHeight?: string;
+  descriptionLineHeight?: string | number;
 
   // -- Icon --
 
   /** `--tf-toast-icon-size` */
-  iconSize?: string;
+  iconSize?: ToastLength;
 
   // -- Progress --
 
@@ -405,7 +443,7 @@ export interface ToastCSSOverrides {
   /** `--tf-toast-progress-bg` */
   progressBg?: string;
   /** `--tf-toast-progress-height` */
-  progressHeight?: string;
+  progressHeight?: ToastLength;
 
   // -- Close button --
 
@@ -416,9 +454,9 @@ export interface ToastCSSOverrides {
   /** `--tf-toast-close-border-color` */
   closeBorderColor?: string;
   /** `--tf-toast-close-size` */
-  closeSize?: string;
+  closeSize?: ToastLength;
   /** `--tf-toast-close-icon-size` */
-  closeIconSize?: string;
+  closeIconSize?: ToastLength;
 
   // -- Action buttons --
 
@@ -443,13 +481,24 @@ export interface ToastCSSOverrides {
  * Fully resolved options applied to a toast instance.
  */
 export interface ToastOptions extends ToastConfig {
+  /** Toast type; picks the icon and colors. (Default: "default") */
   type: ToastType;
+  /** Title text. `title` or `description` must be non-empty. */
   title: string;
+  /** Description text. */
   description: string;
   /**
-   * Custom accent theme applied by the renderer (e.g. "my-theme" -> "tf-toast-accent--my-theme").
+   * Accent class for the renderer: `"brand"` → `tf-toast-accent--brand`
+   * ([details](https://www.toastflow.top/docs/global/styling#the-three-levels)).
    */
   theme?: string;
+  /**
+   * Manual progress from `0` to `1`. While it is a number the toast has no
+   * auto-dismiss timer, the progress bar shows this value, and reaching `1`
+   * dismisses the toast. `null` switches back to the `duration` timer
+   * ([details](https://www.toastflow.top/docs/vue/timers-and-progress#manual-progress)).
+   */
+  progress?: number | null;
 }
 
 /**
@@ -499,9 +548,12 @@ export type ToastLoadingResult<T> = Promise<T> & { toastId: ToastId };
  * Concrete toast stored in state, including timing metadata.
  */
 export interface ToastInstance extends ToastOptions {
+  /** Unique toast id. */
   id: ToastId;
+  /** Creation time in ms since the epoch. */
   createdAt: number;
-  phase?: ToastPhase;
+  /** Lifecycle marker: `enter`, `leaving` or `clear-all`. */
+  phase: ToastPhase;
 }
 
 /**
@@ -520,31 +572,70 @@ export type ToastStandaloneInstance = {
  * Shape of the store's current state.
  */
 export interface ToastState {
+  /** Visible toasts, including ones that are entering or leaving. */
   toasts: ToastInstance[];
+  /** Queued toasts waiting for a free slot (`queue: true`). */
   queue: ToastInstance[];
+}
+
+/**
+ * Where a caught error came from. Errors thrown by user code inside these
+ * hooks never interrupt the store; they are handed to `onError` instead.
+ */
+export type ToastErrorSource =
+  | "onMount"
+  | "onClose"
+  | "onUnmount"
+  | "subscribe"
+  | "subscribeEvents"
+  | "loading"
+  | "sanitizer"
+  | "createdAtFormatter";
+
+/**
+ * Receives errors caught from user callbacks.
+ */
+export type ToastErrorHandler = (
+  error: unknown,
+  info: { source: ToastErrorSource },
+) => void;
+
+/**
+ * Store-level options (not per toast).
+ */
+export interface ToastStoreOptions {
+  /**
+   * Handle errors thrown by lifecycle hooks, listeners and loading resolvers.
+   * Route them to your error tracker, or pass a no-op to silence them.
+   * (Default: logs with `console.error`)
+   */
+  onError?: ToastErrorHandler;
 }
 
 /**
  * Public API for interacting with the toast store.
  */
 export interface ToastStore {
-  /**
-   * Return the current toast state snapshot.
-   */
+  /** Current state snapshot. */
   getState(): ToastState;
 
   /**
-   * Subscribe to state changes; immediately emits the current state.
+   * Listen to state changes; emits the current state right away. Returns an
+   * unsubscribe function.
    */
   subscribe(listener: (state: ToastState) => void): () => void;
 
   /**
-   * Subscribe to one-off toast events such as duplicates or timer resets.
+   * Listen to one-off events (duplicates, timer resets, updates)
+   * ([details](https://www.toastflow.top/docs/api/events)). Returns an
+   * unsubscribe function.
    */
   subscribeEvents(listener: (event: ToastEvent) => void): () => void;
 
   /**
-   * Create and show a toast; returns its id.
+   * Create a toast and return its id. The first argument is a title string, a
+   * `{ title, description }` object or a full payload; the optional second one
+   * adds options.
    */
   show(options: ToastShowInput): ToastId;
 
@@ -553,51 +644,37 @@ export interface ToastStore {
     options?: ToastShowOptions,
   ): ToastId;
 
-  /**
-   * Update an existing toast by id.
-   */
+  /** Patch an existing toast in place. */
   update(id: ToastId, options: ToastUpdateInput): void;
 
-  /**
-   * Dismiss a single toast by id.
-   */
+  /** Dismiss one toast. */
   dismiss(id: ToastId): void;
 
   /**
-   * Dismiss all toasts at once, or only those targeting a specific container.
-   * - `dismissAll()` — dismiss everything.
-   * - `dismissAll({ containerId: "x" })` — dismiss only toasts targeting container "x".
-   * - `dismissAll({ containerId: undefined })` — dismiss only default-container toasts.
+   * Dismiss all visible and queued toasts; `{ containerId }` limits it to one
+   * container (`undefined` = the default container).
    */
   dismissAll(filter?: { containerId?: string }): void;
 
-  /**
-   * Pause the auto-dismiss timer for a toast.
-   */
+  /** Pause the timer of one toast. */
   pause(id: ToastId): void;
 
-  /**
-   * Resume the auto-dismiss timer using the configured strategy.
-   */
+  /** Resume the timer of one toast, following `pauseStrategy`. */
   resume(id: ToastId): void;
 
-  /**
-   * Pause queue processing so queued toasts remain pending until resumed.
-   */
+  /** Pause queue processing; queued toasts wait until it resumes. */
   pauseQueue(): void;
 
-  /**
-   * Resume queue processing so queued toasts can appear again.
-   */
+  /** Resume queue processing. */
   resumeQueue(): void;
 
-  /**
-   * Return the resolved global configuration.
-   */
+  /** Resolved global config. */
   getConfig(): ToastConfig;
 
   /**
-   * Wrap an async task with a loading toast that updates on completion.
+   * Bind async work to a loading toast that turns into success or error
+   * ([details](https://www.toastflow.top/docs/api/actions#loading-helper)).
+   * Returns the promise with a `toastId`.
    */
   loading<T>(
     input: ToastLoadingInput<T>,
@@ -605,8 +682,10 @@ export interface ToastStore {
   ): ToastLoadingResult<T>;
 
   /**
-   * Cancel all pending timers, clear state, and drop all listeners.
-   * The store must not be used after calling this.
+   * Cancel all timers, clear state and queue, and drop every listener. The
+   * store must not be used afterwards
+   * ([details](https://www.toastflow.top/docs/headless/core-store#teardown)).
+   * Not on the Vue `toast` object.
    */
   destroy(): void;
 }

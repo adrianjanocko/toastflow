@@ -21,7 +21,7 @@
     "url": "https://github.com/adrianjanocko/toastflow.git",
     "directory": "packages/nuxt"
   },
-  "version": "1.1.0",
+  "version": "1.1.1-beta.2",
   "sideEffects": [
     "**/*.css"
   ],
@@ -68,8 +68,8 @@
     "vue-toastflow": "workspace:^"
   },
   "devDependencies": {
-    "@nuxt/schema": "^4.5.2",
-    "tsup": "^8.5.1",
+    "@nuxt/schema": "^4.7.0",
+    "tsup": "^9.0.0",
     "typescript": "^7.0.2"
   }
 }

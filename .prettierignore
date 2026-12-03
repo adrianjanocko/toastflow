@@ -32,3 +32,5 @@ yarn.lock
 eslint.config.ts
 vite.config.ts
 vitest.config.ts
+# generated from types.ts (pnpm --filter toastflow-site api)
+packages/site/app/data/api.generated.json

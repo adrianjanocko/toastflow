@@ -4,7 +4,7 @@ import dts from "vite-plugin-dts";
 import path from "node:path";
 
 export default defineConfig({
-    plugins: [vue(), dts({ tsconfigPath: "./tsconfig.json", exclude: ["vite.config.ts"], entryRoot: "src" })],
+    plugins: [vue(), dts({ tsconfigPath: "./tsconfig.json", exclude: ["vite.config.ts", "src/**/*.test.ts"], entryRoot: "src" })],
     build: {
         sourcemap: true,
         lib: {

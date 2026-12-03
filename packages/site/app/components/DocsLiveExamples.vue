@@ -12,12 +12,14 @@ import {
   randomFeedFiles,
   themeFiles,
 } from "@/data/repl-examples";
+import {
+  headlessExampleMeta,
+  multiContainerExampleMeta,
+  type ReplExampleMeta,
+} from "@/data/repl-example-meta";
 
-type LiveExample = {
-  title: string;
-  description: string;
+type LiveExample = ReplExampleMeta & {
   files: Record<string, string>;
-  height: number;
 };
 
 const examples: LiveExample[] = [
@@ -57,11 +59,8 @@ const examples: LiveExample[] = [
     height: 1000,
   },
   {
-    title: "Headless rendering",
-    description:
-      "Trigger different workflows and render each toast through the ToastContainer slot.",
+    ...headlessExampleMeta,
     files: headlessFiles,
-    height: 1000,
   },
   {
     title: "State and events",
@@ -85,11 +84,8 @@ const examples: LiveExample[] = [
     height: 1100,
   },
   {
-    title: "Multiple containers",
-    description:
-      "Route toasts between the default container and a named container, then dismiss each scope separately.",
+    ...multiContainerExampleMeta,
     files: multiContainerFiles,
-    height: 1000,
   },
   {
     title: "Core store only",

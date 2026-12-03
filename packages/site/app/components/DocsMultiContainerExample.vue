@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { multiContainerFiles } from "@/data/repl-examples";
+import { multiContainerExampleMeta } from "@/data/repl-example-meta";
 </script>
 
 <template>
@@ -7,8 +8,8 @@ import { multiContainerFiles } from "@/data/repl-examples";
     :files="multiContainerFiles"
     main-file="main.ts"
     layout="vertical"
-    title="Multiple containers"
-    description="Route toasts between the default container and a named container, then dismiss each scope separately."
-    :height="1000"
+    :title="multiContainerExampleMeta.title"
+    :description="multiContainerExampleMeta.description"
+    :height="multiContainerExampleMeta.height"
   />
 </template>

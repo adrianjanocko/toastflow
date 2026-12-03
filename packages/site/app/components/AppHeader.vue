@@ -10,7 +10,7 @@ const links = computed(() =>
   appConfig.github && appConfig.github.url
     ? [
         {
-          icon: "i-simple-icons-github",
+          icon: "i-tabler-brand-github",
           to: appConfig.github.url,
           target: "_blank",
           "aria-label": "GitHub",
@@ -20,12 +20,6 @@ const links = computed(() =>
 );
 
 const isDark = computed(() => colorMode.value === "dark");
-const colorModeIcon = computed(() =>
-  isDark.value ? "i-lucide-sun" : "i-lucide-moon",
-);
-const colorModeLabel = computed(() =>
-  isDark.value ? "Switch to light mode" : "Switch to dark mode",
-);
 
 function toggleColorMode() {
   colorMode.preference = isDark.value ? "light" : "dark";
@@ -34,7 +28,10 @@ function toggleColorMode() {
 
 <template>
   <UHeader
-    :ui="{ center: 'flex-1' }"
+    :ui="{
+      center: 'flex-1',
+      container: 'max-w-[1600px] lg:max-w-[min(1600px,92%)]',
+    }"
     :class="{ 'flex flex-col': subNavigationMode === 'header' }"
   >
     <AppHeaderCenter />
@@ -47,7 +44,7 @@ function toggleColorMode() {
       <AppHeaderCTA />
 
       <template v-if="isAssistantEnabled">
-        <AssistantChat />
+        <AskAiButton />
       </template>
 
       <template v-if="isEnabled && locales.length > 1">
@@ -66,14 +63,20 @@ function toggleColorMode() {
 
       <UContentSearchButton class="lg:hidden" />
 
+      <!-- Both icons are rendered and CSS shows the right one, so the button
+           is there (and matches) before hydration. -->
       <UButton
         v-if="!forcedColorMode"
-        :icon="colorModeIcon"
         color="neutral"
         variant="ghost"
-        :aria-label="colorModeLabel"
+        aria-label="Toggle color mode"
         @click="toggleColorMode"
-      />
+      >
+        <template #leading>
+          <UIcon name="i-tabler-moon" class="size-5 dark:hidden" />
+          <UIcon name="i-tabler-sun" class="hidden size-5 dark:block" />
+        </template>
+      </UButton>
 
       <template v-if="links?.length">
         <UButton

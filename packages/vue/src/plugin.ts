@@ -1,5 +1,10 @@
 import type { App, Plugin } from "vue";
-import { createToastStore, type ToastConfig } from "toastflow-core";
+import {
+  createToastStore,
+  type ToastConfig,
+  type ToastErrorHandler,
+} from "toastflow-core";
+import { defaultToastErrorHandler, setToastErrorHandler } from "./errors";
 import { toastStoreKey } from "./symbols";
 import { setToastStore } from "./toast";
 import toastflowStyles from "./styles.css?raw";
@@ -9,6 +14,12 @@ let hasInjectedStyles = false;
 
 export interface ToastflowPluginOptions {
   css?: boolean;
+  /**
+   * Receives errors thrown by toast hooks, listeners, loading resolvers, the
+   * sanitizer and the createdAt formatter. Default: logged in development,
+   * silent in production builds.
+   */
+  onError?: ToastErrorHandler;
 }
 
 export function injectToastflowStyles(): void {
@@ -35,7 +46,9 @@ export function createToastflow(
   config: Partial<ToastConfig> = {},
   options: ToastflowPluginOptions = {},
 ): Plugin {
-  const store = createToastStore(config);
+  const onError = options.onError ?? defaultToastErrorHandler;
+  setToastErrorHandler(onError);
+  const store = createToastStore(config, { onError });
 
   setToastStore(store);
 

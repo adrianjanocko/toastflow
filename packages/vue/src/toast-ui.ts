@@ -1,5 +1,5 @@
 import type { Component, CSSProperties, ComputedRef, Ref } from "vue";
-import { computed, mergeProps, onUnmounted, ref, watch } from "vue";
+import { computed, markRaw, mergeProps, onUnmounted, ref, watch } from "vue";
 import type {
   ToastButton,
   ToastButtonsLayout,
@@ -9,11 +9,14 @@ import type {
   ToastInstance,
   ToastStandaloneInstance,
   ToastStore,
+  ToastSwipeDirection,
   ToastType,
 } from "toastflow-core";
+import { reportToastError } from "./errors";
 import {
   defaultCreatedAtFormatter,
   isPositiveFiniteNumber,
+  toCssLength,
   VALID_TOAST_TYPES,
 } from "toastflow-core";
 import ArrowPath from "./components/icons/ArrowPath.vue";
@@ -27,16 +30,24 @@ type ToastSlotProps = Record<string, unknown>;
 type ToastButtonsPlacement = "left" | "right" | "top" | "bottom";
 
 export interface ToastUI {
+  /** Props for the outer wrapper (stack item, swipe and pointer handlers). */
   wrapperProps: ToastSlotProps;
+  /** Props for the toast element: role, labels, live region, classes and CSS variables. */
   rootProps: ToastSlotProps;
+  /** Props for the close button: click handler and aria-label. */
   closeProps: ToastSlotProps;
+  /** `wrapperProps` merged with your own props (classes and styles are combined). */
   getWrapperProps: (props?: ToastSlotProps) => ToastSlotProps;
+  /** `rootProps` merged with your own props. */
   getRootProps: (props?: ToastSlotProps) => ToastSlotProps;
+  /** `closeProps` merged with your own props. */
   getCloseProps: (props?: ToastSlotProps) => ToastSlotProps;
+  /** Props for one action button: click handling, dismiss rules and ARIA. */
   getButtonProps: (
     button: ToastButton,
     props?: ToastSlotProps,
   ) => ToastSlotProps;
+  /** Handlers to wire by hand when not using the prop helpers. */
   actions: {
     dismiss: () => void;
     pause: () => void;
@@ -51,6 +62,7 @@ export interface ToastUI {
     onPointerUp: (event: PointerEvent) => void;
     onPointerCancel: (event: PointerEvent) => void;
   };
+  /** Accessible role, live-region politeness and labels. */
   a11y: {
     role: string;
     ariaLive: string;
@@ -59,12 +71,14 @@ export interface ToastUI {
     toastLabel: string;
     createdAtLabel: string;
   };
+  /** Hover, bump, update and swipe flags. */
   state: {
     isHovered: boolean;
     isBumped: boolean;
     isUpdated: boolean;
     isSwipeEnabled: boolean;
   };
+  /** Class names the default renderer uses. */
   classes: {
     wrapper: string;
     root: Array<string | false | undefined>;
@@ -73,17 +87,22 @@ export interface ToastUI {
     close: string;
     buttons: Array<string | undefined>;
   };
+  /** Inline styles the default renderer uses (CSS variables included). */
   styles: {
     wrapper: CSSProperties;
     root: CSSProperties;
     progress: CSSProperties;
   };
+  /** Whether to show an icon, and what to render: a component or sanitized HTML. */
   icon: {
     show: boolean;
     component: Component;
+    /** Sanitized markup when `icon` is a string; render it with v-html. */
+    html: string | null;
     wrapperProps: ToastSlotProps;
     componentProps: ToastSlotProps;
   };
+  /** Timestamp visibility, placement and formatted text. */
   createdAt: {
     show: boolean;
     inline: boolean;
@@ -91,6 +110,7 @@ export interface ToastUI {
     formatted: string;
     ariaLabel: string;
   };
+  /** Resolved action buttons and props for their group. */
   buttons: {
     items: ToastButton[];
     has: boolean;
@@ -98,8 +118,11 @@ export interface ToastUI {
     groupProps: ToastSlotProps;
     getGroupProps: (props?: ToastSlotProps) => ToastSlotProps;
   };
+  /** Whether the progress bar shows, and props for its wrapper, track and bar. */
   progress: {
     show: boolean;
+    /** Manual progress (0..1) when `progress` is set, otherwise `null`. */
+    value: number | null;
     key: number;
     wrapperProps: ToastSlotProps;
     trackProps: ToastSlotProps;
@@ -113,6 +136,7 @@ export interface ToastUI {
       progressAlignment: ToastInstance["progressAlignment"];
     };
   };
+  /** Where buttons and meta (timestamp) sit around the content. */
   layout: {
     hasOutsideButtons: boolean;
     showMetaLeft: boolean;
@@ -194,6 +218,17 @@ const SWIPE_DISMISS_THRESHOLD_MIN = 96;
 const SWIPE_SNAP_DURATION = 160;
 const SWIPE_DISMISS_DURATION = 140;
 
+/** CSS keys whose numbers stay unitless (`600`, `1.4`); other numbers are px. */
+const UNITLESS_CSS_KEYS: ReadonlySet<string> = new Set([
+  "titleFontWeight",
+  "titleLineHeight",
+  "descriptionLineHeight",
+]);
+
+function cssLength(value: string | number | undefined): string | undefined {
+  return value === undefined ? undefined : String(toCssLength(value));
+}
+
 /**
  * Maps non-shorthand ToastCSSOverrides keys to their CSS custom property names.
  * `accentColor` is a shorthand handled separately before this map is applied.
@@ -201,6 +236,7 @@ const SWIPE_DISMISS_DURATION = 140;
 const CSS_VAR_MAP: Readonly<Record<string, string>> = {
   iconColor: "--tf-toast-icon-color",
   bg: "--tf-toast-bg",
+  bgImage: "--tf-toast-bg-image",
   color: "--tf-toast-color",
   borderColor: "--tf-toast-border-color",
   borderRadius: "--tf-toast-border-radius",
@@ -278,8 +314,13 @@ export function useToastUI({
     descriptionAriaLabel,
     toastAriaLabel,
   } = useAria(toast);
-  const { duration, progressStyle, showProgressBar, progressKeyLocal } =
-    useProgress(toast, progressResetKey, duplicateKey);
+  const {
+    duration,
+    progressStyle,
+    showProgressBar,
+    progressKeyLocal,
+    manualProgress,
+  } = useProgress(toast, progressResetKey, duplicateKey);
   const { isBumped, isUpdated } = useAnimations(duplicateKey, updateKey);
   const {
     isHovered,
@@ -307,6 +348,7 @@ export function useToastUI({
     handlePointerMove: handleSwipePointerMove,
     handlePointerUp: handleSwipePointerUp,
     handlePointerCancel: handleSwipePointerCancel,
+    swipeAxis,
     consumeSuppressedClick,
   } = useSwipeDismiss(toast, dismissCurrent);
   const { handleClick, handleCloseClick } = useClickHandlers(
@@ -363,7 +405,10 @@ export function useToastUI({
     for (const [key, varName] of Object.entries(CSS_VAR_MAP)) {
       const value = css[key as keyof ToastCSSOverrides];
       if (value != null) {
-        style[varName] = value;
+        // Numbers are pixels, except unitless keys (font weight, line height).
+        style[varName] = UNITLESS_CSS_KEYS.has(key)
+          ? String(value)
+          : String(toCssLength(value));
       }
     }
 
@@ -463,6 +508,7 @@ export function useToastUI({
       class: rootClasses.value,
       "aria-label": toastAriaLabel.value || undefined,
       "data-align": toast.value.alignment,
+      "data-swipe-axis": isSwipeEnabled.value ? swipeAxis.value : undefined,
       style: toastStyle.value,
       onClick: handleClick,
       onKeydown: handleKeydown,
@@ -511,7 +557,10 @@ export function useToastUI({
 
   const progressTrackProps = computed<ToastSlotProps>(function () {
     return {
-      class: "tf-toast-progress",
+      class: [
+        "tf-toast-progress",
+        manualProgress.value !== null && "tf-toast-progress--manual",
+      ],
       "data-align": toast.value.progressAlignment,
       style: progressStyle.value,
     };
@@ -523,6 +572,9 @@ export function useToastUI({
         "tf-toast-progress-bar",
         `tf-toast-progress-bar--${toast.value.type}`,
       ],
+      ...(manualProgress.value !== null && {
+        style: { transform: `scaleX(${manualProgress.value})` },
+      }),
     };
   });
 
@@ -533,11 +585,34 @@ export function useToastUI({
     };
   });
 
+  // A custom `icon` replaces the type icon: strings render as text, anything
+  // else is treated as a component (marked raw so it never becomes reactive).
+  const customIcon = computed(function () {
+    const icon = toast.value.icon;
+    return icon === undefined || icon === null || icon === "" ? null : icon;
+  });
+
+  // String icons are markup (an emoji is valid markup too), like button html.
+  const iconHtml = computed(function () {
+    return typeof customIcon.value === "string"
+      ? applySanitizer(toast.value, customIcon.value) || null
+      : null;
+  });
+
+  const iconComponent = computed<Component>(function () {
+    const icon = customIcon.value;
+    return icon !== null && typeof icon !== "string"
+      ? (markRaw(icon) as Component)
+      : defaultIconComponent.value;
+  });
+
   const iconComponentProps = computed<ToastSlotProps>(function () {
     return {
       class: [
         "tf-toast-icon-svg",
-        toast.value.type === "loading" && "tf-toast-icon-spin",
+        toast.value.type === "loading" &&
+          customIcon.value === null &&
+          "tf-toast-icon-spin",
       ],
       "aria-hidden": true,
     };
@@ -650,7 +725,8 @@ export function useToastUI({
       },
       icon: {
         show: showIconElement.value,
-        component: defaultIconComponent.value,
+        component: iconComponent.value,
+        html: iconHtml.value,
         wrapperProps: iconWrapperProps.value,
         componentProps: iconComponentProps.value,
       },
@@ -670,6 +746,7 @@ export function useToastUI({
       },
       progress: {
         show: showProgressBar.value,
+        value: manualProgress.value,
         key: progressKeyLocal.value,
         wrapperProps: progressWrapperProps.value,
         trackProps: progressTrackProps.value,
@@ -693,50 +770,19 @@ export function useToastUI({
     };
   });
 
+  // Everything else is reachable through `ui`; these are the extra bindings
+  // the built-in <Toast> template reads directly.
   return {
     toast,
-    accentClass,
-    iconWrapperClass,
-    closeWrapperClass,
-    defaultIconComponent,
-    role,
-    ariaLive,
-    hasCreatedAt,
     createdAtText,
     createdAtAriaLabel,
     titleAriaLabel,
     descriptionAriaLabel,
-    toastAriaLabel,
     sanitizedTitle,
     sanitizedDescription,
-    duration,
-    progressStyle,
-    showProgressBar,
-    progressKeyLocal,
-    isBumped,
-    isUpdated,
-    isHovered,
-    handleMouseEnter,
-    handleMouseLeave,
-    handlePointerDown,
-    handlePointerMove,
-    handlePointerUp,
-    handlePointerCancel,
-    isSwipeEnabled,
-    swipeStyle,
-    handleClick,
-    handleCloseClick,
-    dismissCurrent,
-    pause,
-    resume,
-    hasButtons,
     buttons,
-    buttonsPlacement,
     buttonsClasses,
-    buttonsVarsStyle,
     handleButtonClick,
-    toastStyle,
-    showIconElement,
     showMetaLeft,
     showMetaRight,
     showMetaTop,
@@ -757,7 +803,7 @@ function applySanitizer(toast: ToastInstance, html: string): string {
   try {
     return sanitizer(html);
   } catch (error) {
-    console.error("[vue-toastflow] Something failed in sanitizer", error);
+    reportToastError(error, "sanitizer");
     // Fail closed: dropping the content beats rendering it unsanitized.
     return "";
   }
@@ -830,10 +876,7 @@ function useAria(toast: Ref<ToastInstance>) {
     try {
       return formatter(toast.value.createdAt);
     } catch (error) {
-      console.error(
-        "[vue-toastflow] Something failed in createdAtFormatter",
-        error,
-      );
+      reportToastError(error, "createdAtFormatter");
     }
 
     return defaultCreatedAtFormatter(toast.value.createdAt);
@@ -915,8 +958,19 @@ function useProgress(
     };
   });
 
+  // A number in `progress` (0..1) drives the bar instead of the timer.
+  const manualProgress = computed<number | null>(function () {
+    const value = toast.value.progress;
+    return typeof value === "number" && Number.isFinite(value)
+      ? Math.min(Math.max(value, 0), 1)
+      : null;
+  });
+
   const showProgressBar = computed(function () {
-    return toast.value.progressBar && Boolean(duration.value);
+    return (
+      toast.value.progressBar &&
+      (manualProgress.value !== null || Boolean(duration.value))
+    );
   });
 
   const progressKeyLocal = ref(0);
@@ -946,6 +1000,7 @@ function useProgress(
     progressStyle,
     showProgressBar,
     progressKeyLocal,
+    manualProgress,
   };
 }
 
@@ -1093,11 +1148,60 @@ function useHoverPause(
   };
 }
 
+const SWIPE_DIRECTIONS: ReadonlySet<ToastSwipeDirection> = new Set([
+  "left",
+  "right",
+  "up",
+  "down",
+]);
+
+// Accepts one direction or a list; unknown values are ignored and an empty
+// result falls back to "right" (the historical behavior).
+export function resolveSwipeDirections(
+  value: unknown,
+): ReadonlySet<ToastSwipeDirection> {
+  const list = Array.isArray(value) ? value : [value];
+  const directions = new Set<ToastSwipeDirection>();
+  for (const item of list) {
+    if (SWIPE_DIRECTIONS.has(item as ToastSwipeDirection)) {
+      directions.add(item as ToastSwipeDirection);
+    }
+  }
+  if (!directions.size) {
+    directions.add("right");
+  }
+  return directions;
+}
+
+// Which pointer axis the swipe owns; the other one stays with page scrolling
+// (mapped to `touch-action` in CSS via data-swipe-axis).
+export function swipeAxisOf(
+  directions: ReadonlySet<ToastSwipeDirection>,
+): "x" | "y" | "both" {
+  const horizontal = directions.has("left") || directions.has("right");
+  const vertical = directions.has("up") || directions.has("down");
+  if (horizontal && vertical) {
+    return "both";
+  }
+  return vertical ? "y" : "x";
+}
+
+function isHorizontalDirection(direction: ToastSwipeDirection): boolean {
+  return direction === "left" || direction === "right";
+}
+
 function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
   const isSwipeEnabled = computed(function () {
     return Boolean(toast.value.swipeToDismiss);
   });
+  const directions = computed(function () {
+    return resolveSwipeDirections(toast.value.swipeDirection);
+  });
+  const swipeAxis = computed(function () {
+    return swipeAxisOf(directions.value);
+  });
   const swipeOffsetX = ref(0);
+  const swipeOffsetY = ref(0);
   const swipeOpacity = ref(1);
   const isDragging = ref(false);
   const suppressClick = ref(false);
@@ -1105,7 +1209,8 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
   const startX = ref(0);
   const startY = ref(0);
   const toastWidth = ref(0);
-  const axisLocked = ref(false);
+  const toastHeight = ref(0);
+  const lockedDirection = ref<ToastSwipeDirection | null>(null);
   const blockedByDirection = ref(false);
   const hasMoved = ref(false);
 
@@ -1115,13 +1220,14 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
     if (
       !isSwipeEnabled.value &&
       swipeOffsetX.value === 0 &&
+      swipeOffsetY.value === 0 &&
       swipeOpacity.value === 1
     ) {
       return {};
     }
 
     return {
-      transform: `translate3d(${swipeOffsetX.value}px, 0, 0)`,
+      transform: `translate3d(${swipeOffsetX.value}px, ${swipeOffsetY.value}px, 0)`,
       opacity: swipeOpacity.value,
       transition: isDragging.value
         ? "none"
@@ -1138,20 +1244,26 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
 
   function resetPointerState() {
     activePointerId.value = null;
-    axisLocked.value = false;
+    lockedDirection.value = null;
     blockedByDirection.value = false;
     hasMoved.value = false;
     toastWidth.value = 0;
+    toastHeight.value = 0;
   }
 
   function restorePosition() {
     isDragging.value = false;
 
-    if (swipeOffsetX.value === 0 && swipeOpacity.value === 1) {
+    if (
+      swipeOffsetX.value === 0 &&
+      swipeOffsetY.value === 0 &&
+      swipeOpacity.value === 1
+    ) {
       return;
     }
 
     swipeOffsetX.value = 0;
+    swipeOffsetY.value = 0;
     swipeOpacity.value = 1;
   }
 
@@ -1183,6 +1295,27 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
     return !isInteractiveTarget(event.target);
   }
 
+  // Distance travelled along the locked direction (never negative).
+  function progressAlong(direction: ToastSwipeDirection): number {
+    switch (direction) {
+      case "right":
+        return swipeOffsetX.value;
+      case "left":
+        return -swipeOffsetX.value;
+      case "down":
+        return swipeOffsetY.value;
+      case "up":
+        return -swipeOffsetY.value;
+    }
+  }
+
+  function extentFor(direction: ToastSwipeDirection): number {
+    const size = isHorizontalDirection(direction)
+      ? toastWidth.value
+      : toastHeight.value;
+    return size > 0 ? size : 1;
+  }
+
   function handlePointerDown(event: PointerEvent) {
     if (!shouldStart(event)) {
       return;
@@ -1196,7 +1329,9 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
     startY.value = event.clientY;
 
     const element = event.currentTarget as HTMLElement | null;
-    toastWidth.value = element?.getBoundingClientRect().width ?? 0;
+    const rect = element?.getBoundingClientRect();
+    toastWidth.value = rect?.width ?? 0;
+    toastHeight.value = rect?.height ?? 0;
 
     if (element?.setPointerCapture) {
       try {
@@ -1215,29 +1350,48 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
     const absX = Math.abs(deltaX);
     const absY = Math.abs(deltaY);
 
-    if (!axisLocked.value) {
+    if (!lockedDirection.value) {
       if (absX < SWIPE_START_DISTANCE && absY < SWIPE_START_DISTANCE) {
         return;
       }
 
-      if (deltaX <= 0 || absY > absX) {
+      let direction: ToastSwipeDirection;
+      if (absX >= absY) {
+        direction = deltaX > 0 ? "right" : "left";
+      } else {
+        direction = deltaY > 0 ? "down" : "up";
+      }
+
+      if (!directions.value.has(direction)) {
         blockedByDirection.value = true;
         restorePosition();
         return;
       }
 
-      axisLocked.value = true;
+      lockedDirection.value = direction;
     }
 
     event.preventDefault();
     isDragging.value = true;
     hasMoved.value = true;
 
-    const nextOffset = Math.max(0, deltaX);
-    const width = toastWidth.value > 0 ? toastWidth.value : 1;
-    const progress = Math.min(nextOffset / width, 1);
+    // Follow the pointer along the locked axis only, never back past the
+    // start position.
+    const direction = lockedDirection.value;
+    if (isHorizontalDirection(direction)) {
+      swipeOffsetX.value =
+        direction === "right" ? Math.max(0, deltaX) : Math.min(0, deltaX);
+      swipeOffsetY.value = 0;
+    } else {
+      swipeOffsetY.value =
+        direction === "down" ? Math.max(0, deltaY) : Math.min(0, deltaY);
+      swipeOffsetX.value = 0;
+    }
 
-    swipeOffsetX.value = nextOffset;
+    const progress = Math.min(
+      progressAlong(direction) / extentFor(direction),
+      1,
+    );
     swipeOpacity.value = Math.max(1 - progress * 0.85, 0.15);
   }
 
@@ -1248,22 +1402,30 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
 
     releaseCapture(event);
 
-    if (!axisLocked.value || blockedByDirection.value || !hasMoved.value) {
+    const direction = lockedDirection.value;
+    if (!direction || blockedByDirection.value || !hasMoved.value) {
       restorePosition();
       resetPointerState();
       return;
     }
 
-    const width = toastWidth.value > 0 ? toastWidth.value : 1;
-    const threshold = Math.max(
-      width * SWIPE_DISMISS_THRESHOLD_RATIO,
-      SWIPE_DISMISS_THRESHOLD_MIN,
-    );
+    const extent = extentFor(direction);
+    // Toasts are short vertically; cap the minimum so an upward flick of
+    // about half the toast height still dismisses.
+    const minimum = isHorizontalDirection(direction)
+      ? SWIPE_DISMISS_THRESHOLD_MIN
+      : Math.min(SWIPE_DISMISS_THRESHOLD_MIN, extent * 0.5);
+    const threshold = Math.max(extent * SWIPE_DISMISS_THRESHOLD_RATIO, minimum);
+    const travelled = progressAlong(direction);
 
-    if (swipeOffsetX.value >= threshold) {
+    if (travelled >= threshold) {
       isDragging.value = false;
       suppressClick.value = true;
-      swipeOffsetX.value = width + 24;
+      const flyOut = extent + 24;
+      swipeOffsetX.value =
+        direction === "right" ? flyOut : direction === "left" ? -flyOut : 0;
+      swipeOffsetY.value =
+        direction === "down" ? flyOut : direction === "up" ? -flyOut : 0;
       swipeOpacity.value = 0;
 
       dismissTimer = setTimeout(function () {
@@ -1271,7 +1433,7 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
         dismissTimer = null;
       }, SWIPE_DISMISS_DURATION);
     } else {
-      if (swipeOffsetX.value > SWIPE_START_DISTANCE) {
+      if (travelled > SWIPE_START_DISTANCE) {
         suppressClick.value = true;
       }
       restorePosition();
@@ -1315,6 +1477,7 @@ function useSwipeDismiss(toast: Ref<ToastInstance>, dismiss: () => void) {
 
   return {
     isSwipeEnabled,
+    swipeAxis,
     swipeStyle,
     handlePointerDown,
     handlePointerMove,
@@ -1444,8 +1607,10 @@ function useButtons(toast: Ref<ToastInstance>, dismiss: () => void) {
 
   const buttonsVarsStyle = computed<CSSProperties>(function () {
     return {
-      "--tf-toast-buttons-gap": toast.value.buttons?.gap,
-      "--tf-toast-buttons-content-gap": toast.value.buttons?.contentGap,
+      "--tf-toast-buttons-gap": cssLength(toast.value.buttons?.gap),
+      "--tf-toast-buttons-content-gap": cssLength(
+        toast.value.buttons?.contentGap,
+      ),
     } as CSSProperties;
   });
 
@@ -1483,7 +1648,9 @@ function useButtons(toast: Ref<ToastInstance>, dismiss: () => void) {
       button.onClick(context, event);
     }
 
-    if (button.dismissAfterClick) {
+    // Both flags set: the toast is already dismissed; don't emit a second
+    // dismiss (a standalone <Toast> would receive two `dismiss` events).
+    if (button.dismissAfterClick && !button.dismissOnClick) {
       dismiss();
     }
   }
@@ -1499,7 +1666,7 @@ function useButtons(toast: Ref<ToastInstance>, dismiss: () => void) {
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) {
+  if (typeof Element === "undefined" || !(target instanceof Element)) {
     return false;
   }
 

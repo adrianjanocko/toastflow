@@ -7,3 +7,4 @@ packages/nuxt/node_modules
 other/
 .fallowrc.jsonc
 CLAUDE.md
+.vercel/

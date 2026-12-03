@@ -1,10 +1,25 @@
+import { warnInDev } from "./errors";
+
 /**
- * Tracks mounted <ToastContainer> instances by their `id` prop so that
- * misconfigurations (duplicate ids, toasts targeting a container that is not
- * mounted) can be surfaced with a one-shot console warning.
+ * Tracks mounted <ToastContainer> instances per store by their `id` prop so
+ * that misconfigurations (duplicate ids, toasts targeting a container that is
+ * not mounted) can be surfaced with a one-shot console warning. Scoped per
+ * store: a subtree with its own provided store may mount its own default
+ * container without tripping the duplicate warning.
  */
-const mountedContainers = new Map<string | undefined, number>();
+type ContainerCounts = Map<string | undefined, number>;
+
+const mountedByStore = new WeakMap<object, ContainerCounts>();
 const warnedKeys = new Set<string>();
+
+function countsFor(store: object): ContainerCounts {
+  let counts = mountedByStore.get(store);
+  if (!counts) {
+    counts = new Map();
+    mountedByStore.set(store, counts);
+  }
+  return counts;
+}
 
 function containerLabel(id: string | undefined): string {
   return id === undefined ? "the default container" : `container id "${id}"`;
@@ -15,12 +30,13 @@ function warnOnce(key: string, message: string): void {
     return;
   }
   warnedKeys.add(key);
-  console.warn(`[vue-toastflow] ${message}`);
+  warnInDev(message);
 }
 
-export function registerContainer(id: string | undefined): void {
-  const count = (mountedContainers.get(id) ?? 0) + 1;
-  mountedContainers.set(id, count);
+export function registerContainer(store: object, id: string | undefined): void {
+  const counts = countsFor(store);
+  const count = (counts.get(id) ?? 0) + 1;
+  counts.set(id, count);
 
   if (count > 1) {
     warnOnce(
@@ -30,24 +46,26 @@ export function registerContainer(id: string | undefined): void {
   }
 }
 
-export function unregisterContainer(id: string | undefined): void {
-  const count = (mountedContainers.get(id) ?? 0) - 1;
+export function unregisterContainer(
+  store: object,
+  id: string | undefined,
+): void {
+  const counts = countsFor(store);
+  const count = (counts.get(id) ?? 0) - 1;
   if (count <= 0) {
-    mountedContainers.delete(id);
+    counts.delete(id);
   } else {
-    mountedContainers.set(id, count);
+    counts.set(id, count);
   }
 }
 
-function hasContainer(id: string | undefined): boolean {
-  return (mountedContainers.get(id) ?? 0) > 0;
-}
-
 export function warnUnmountedTargets(
+  store: object,
   toasts: ReadonlyArray<{ containerId?: string }>,
 ): void {
+  const counts = countsFor(store);
   for (const toast of toasts) {
-    if (hasContainer(toast.containerId)) {
+    if ((counts.get(toast.containerId) ?? 0) > 0) {
       continue;
     }
     warnOnce(
